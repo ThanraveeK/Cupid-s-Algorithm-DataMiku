@@ -1,6 +1,7 @@
 # 💘 Cupid's Algorithm: Couple Compatibility Predictor
 
-โปรเจกต์ End-to-End Machine Learning สำหรับวิเคราะห์และทำนายความเข้ากันได้ของคู่รัก (`compatible`) จากข้อมูลส่วนตัว พฤติกรรม และคะแนนบุคลิกภาพของบุคคล 2 คน (Person A และ Person B) กว่า 44,500 คู่ ครอบคลุมตั้งแต่กระบวนการทำความสะอาดข้อมูล การวิเคราะห์กลไกการหายของข้อมูล (Missingness Analysis) การสร้างฟีเจอร์เชิงความสัมพันธ์ (Feature Engineering) การเปรียบเทียบโมเดล ไปจนถึงการสร้างเว็บแอปพลิเคชันสำหรับใช้งานจริงด้วย Gradio
+โปรเจกต์ End-to-End Machine Learning สำหรับวิเคราะห์และทำนายความเข้ากันได้ของคู่รัก (`compatible`) จากข้อมูลส่วนตัว พฤติกรรม และคะแนนบุคลิกภาพของบุคคล 2 คน (Person A และ Person B) กว่า 44,500 คู่ ครอบคลุมตั้งแต่กระบวนการทำความสะอาดข้อมูล การวิเคราะห์กลไกการหายของข้อมูล (Missingness Analysis) การสร้างฟีเจอร์เชิงความสัมพันธ์ (Feature Engineering) การเปรียบเทียบโมเดล ไปจนถึงการสร้างเว็บแอปพลิเคชั[README.md.md](https://github.com/user-attachments/files/36613280/README.md.md)
+นสำหรับใช้งานจริงด้วย Gradio
 
 ---
 
@@ -46,11 +47,11 @@
 * ทดลองเทรนและเปรียบเทียบประสิทธิภาพของโมเดล 3 รูปแบบ ได้แก่ **Random Forest**, **XGBoost** และ **Decision Tree**
 * ประเมินผลด้วย Accuracy, Classification Report (Precision, Recall, F1-Score) และ Confusion Matrix พร้อมบันทึกโมเดลด้วย `joblib`
 
-| Model | Test Accuracy | Notes |
-| :--- | :---: | :--- |
-| Decision Tree (`max_depth=4`) | *[ระบุ %]* | ตีความกฎการตัดสินใจได้ง่าย (Interpretable) |
-| Random Forest | *[ระบุ %]* | ลด Variance และจับความสัมพันธ์ซับซ้อนได้ดี |
-| XGBoost | *[ระบุ %]* | Gradient Boosting สำหรับข้อมูลแบบตาราง |
+| Model | Notes |
+| :--- | :--- |
+| Decision Tree (`max_depth=4`) | ตีความกฎการตัดสินใจได้ง่าย (Interpretable) |
+| Random Forest | ลด Variance และจับความสัมพันธ์ซับซ้อนได้ดี |
+| XGBoost | Gradient Boosting สำหรับข้อมูลแบบตาราง |
 
 ### 4. Deployment (Gradio Web App)
 * พัฒนา Interactive Web UI ด้วย **Gradio** ให้ผู้ใช้สามารถกรอกข้อมูลส่วนตัวและปรับ Slider คะแนนบุคลิกภาพของบุคคล A และ B เพื่อคำนวณฟีเจอร์และทำนายผลความเข้ากันได้แบบ Real-time
