@@ -1,0 +1,3267 @@
+# About this dataset
+
+## Data Dictionary
+
+ข้อมูลส่วนตัว พฤติกรรม และบุคลิกภาพ ของบุคคล A และ B ที่เป็นคู่กัน เพื่อทำนายความเข้ากันได้ (compatible)
+
+**pair_id**: รหัสประจำคู่ (Primary Key)
+
+**age**: อายุ (18-55 ปี)
+
+**education**: ระดับการศึกษา
+
+**location**: ถิ่นที่อยู่ (Urban, Suburban, Rural)
+
+**career_field**: สายอาชีพ (หมวดหมู่ เช่น Tech, Finance, Law)
+
+**favorite_color**: สีที่ชอบ
+
+**career_ambition**: ความทะเยอทะยานเรื่องงาน (0-1)
+
+**openness**: ความเปิดรับประสบการณ์ใหม่ๆ (0-1)
+
+**extraversion**: ความชอบเข้าสังคมและการแสดงออก (0-1)
+
+**agreeableness**: ความเป็นมิตรและความเห็นอกเห็นใจ (0-1)
+
+**conscientiousness**: ความมีสติสัมปชัญญะและความรับผิดชอบ (0-1)
+
+**chronotype**: นาฬิกาชีวิต (0 = คนตื่นเช้า, 1 = คนนอนดึก)
+
+**spontaneity**: ความยืดหยุ่น/ชอบทำอะไรปุบปับ (0-1)
+
+**love_language**: ภาษารัก (หมวดหมู่ เช่น Quality Time, Physical Touch)
+
+**emotional_expressiveness**: การแสดงออกทางอารมณ์ (0-1)
+
+**compatible**: สถานะความเข้ากันได้ในความคิดของ (1 = เข้ากันได้, 0 = ไม่ได้)
+
+## Data Anomalies
+
+**ERRORS**
+* Explicit missing
+* Target mismatch
+
+**Bias**
+* Implicit missing
+* Age outliers
+* Score ouliers
+* Inconsistent cases
+* Irrelevant featrues
+
+# Data Understanding
+
+```python
+import pandas as pd
+import numpy as np
+```
+
+## Import dataset and Overview
+
+```python
+url_a = "https://docs.google.com/spreadsheets/d/15zbXaczAQRlmicEsqv-pNl3KnMMBbu-Ba3i_WHzRaJM/export?format=csv"
+url_b = "https://docs.google.com/spreadsheets/d/1undQepGNPlp7-AhGY5wUX_O2UBVsMH9FueCHxxFP-Gc/export?format=csv"
+
+df_a = pd.read_csv("http://103.216.158.124:4826/datasets/sunny/cupid_person_a.csv")
+df_b = pd.read_csv("http://103.216.158.124:4826/datasets/sunny/cupid_person_b.csv")
+```
+
+```python
+df_a
+```
+
+Output:
+```
+       pair_id  age    education  location   career_field favorite_color  \
+0        64402   48       Master     Urban      Marketing            NaN   
+1        95747   32     Bachelor  Suburban           Tech         yellow   
+2        70366   22     Bachelor  Suburban  Creative Arts              ?   
+3        78595   43  High School     Urban     Healthcare            NaN   
+4        56167   35     Bachelor  Suburban     Healthcare          GREEN   
+...        ...  ...          ...       ...            ...            ...   
+44997    58859   48      Diploma  Suburban    Engineering            NaN   
+44998    68760   24  High School     Rural     Healthcare         yellow   
+44999    87143   44       Master  Suburban           Tech            Red   
+45000    82307   34     Bachelor  Suburban    Engineering            NaN   
+45001    83557   26  High School     Rural      Marketing         yellow   
+
+       career_ambition  openness  extraversion  agreeableness  \
+0 
+... [1,213 characters omitted] ...
+                   ...   
+44997           0.366665        0.55         0.40          Quality Time   
+44998           0.550177        0.39         0.59  Words of Affirmation   
+44999           0.431116        0.50         0.41        Physical Touch   
+45000           0.073085        0.42         0.44        Physical Touch   
+45001           0.925188        0.32         0.55          Quality Time   
+
+       emotional_expressiveness  compatible  
+0                          0.28           0  
+1                          0.89           0  
+2                          0.60           0  
+3                          0.63           1  
+4                          0.73           1  
+...                         ...         ...  
+44997                      0.24           0  
+44998                      0.65           1  
+44999                      0.59           1  
+45000                      0.34           0  
+45001                      0.07           0  
+
+[45002 rows x 16 columns]
+```
+
+```python
+df_b
+```
+
+Output:
+```
+       pair_id  age    education  location      career_field favorite_color  \
+0        64402   21      Diploma  Suburban     Creative Arts          GREEN   
+1        95747   22      Diploma  Suburban         Education           blue   
+2        70366   26      Diploma  Suburban           Finance              ?   
+3        78595   35  High School  Suburban       Engineering          GREEN   
+4        56167   30          PhD  Suburban              Tech            Red   
+...        ...  ...          ...       ...               ...            ...   
+44997    58859   48      Diploma     Urban           Science            NaN   
+44998    68760   46     Bachelor  Suburban  Entrepreneurship          GREEN   
+44999    87143   48     Bachelor  Suburban  Entrepreneurship            NaN   
+45000    82307   34  High School     Urban        Healthcare            Red   
+45001    83557   23      Diploma  Suburban     Creative Arts           blue   
+
+       career_ambition  opennes
+... [1,249 characters omitted] ...
+                   ...   
+44997               0.16        0.68         0.62        Physical Touch   
+44998               0.43        0.61         0.61  Words of Affirmation   
+44999               0.48        0.43         0.27  Words of Affirmation   
+45000               0.32        0.60         0.88          Quality Time   
+45001               0.42        0.80         0.12        Physical Touch   
+
+       emotional_expressiveness  compatible  
+0                          0.92           0  
+1                          0.61           0  
+2                          0.53           0  
+3                          0.64           1  
+4                          0.86           1  
+...                         ...         ...  
+44997                      0.20           0  
+44998                      0.28           1  
+44999                      0.36           1  
+45000                      0.28           0  
+45001                      0.85           0  
+
+[45002 rows x 16 columns]
+```
+
+```python
+# pair_id เหมือนกันทั้งสองไฟล์ไหม
+set(df_a['pair_id']) == set(df_b['pair_id'])
+```
+
+Output:
+```
+True
+```
+
+```python
+df = pd.merge(df_a, df_b, on=['pair_id', 'compatible'], suffixes=('_a', '_b'))
+df
+```
+
+Output:
+```
+       pair_id  age_a  education_a location_a career_field_a favorite_color_a  \
+0        64402     48       Master      Urban      Marketing              NaN   
+1        95747     32     Bachelor   Suburban           Tech           yellow   
+2        70366     22     Bachelor   Suburban  Creative Arts                ?   
+3        78595     43  High School      Urban     Healthcare              NaN   
+4        56167     35     Bachelor   Suburban     Healthcare            GREEN   
+...        ...    ...          ...        ...            ...              ...   
+45747    68760     24  High School      Rural     Healthcare           yellow   
+45748    68760     24  High School      Rural     Healthcare           yellow   
+45749    87143     44       Master   Suburban           Tech              Red   
+45750    82307     34     Bachelor   Suburban    Engineering              NaN   
+45751    83557     26  High School      Rural      Marketing           yellow   
+
+       
+... [2,438 characters omitted] ...
+        0.43          0.61          0.61   
+45749             0.91                 0.48          0.43          0.27   
+45750             0.68                 0.32          0.60          0.88   
+45751             0.54                 0.42          0.80          0.12   
+
+            love_language_b emotional_expressiveness_b  
+0              Quality Time                       0.92  
+1            Physical Touch                       0.61  
+2              Quality Time                       0.53  
+3      Words of Affirmation                       0.64  
+4           Receiving Gifts                       0.86  
+...                     ...                        ...  
+45747  Words of Affirmation                       0.28  
+45748  Words of Affirmation                       0.28  
+45749  Words of Affirmation                       0.36  
+45750          Quality Time                       0.28  
+45751        Physical Touch                       0.85  
+
+[45752 rows x 30 columns]
+```
+
+```python
+df.info() # -> มี missing values
+```
+
+Output:
+```
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 45752 entries, 0 to 45751
+Data columns (total 30 columns):
+ #   Column                      Non-Null Count  Dtype  
+---  ------                      --------------  -----  
+ 0   pair_id                     45752 non-null  int64  
+ 1   age_a                       45752 non-null  int64  
+ 2   education_a                 45752 non-null  object 
+ 3   location_a                  45752 non-null  object 
+ 4   career_field_a              45752 non-null  object 
+ 5   favorite_color_a            32660 non-null  object 
+ 6   career_ambition_a           40976 non-null  float64
+ 7   openness_a                  45752 non-null  float64
+ 8   extraversion_a              45752 non-null  float64
+ 9   agreeableness_a             45752 non-null  float64
+ 10  conscientiousness_a         45752 non-null  float64
+ 11  chronotype_a                45752 non-null  float64
+ 12  spontaneity_a               43322 non-null  float64
+ 13  love_language_a             45752 non-null  object 
+ 14  emotional_expressiveness_a  45752 non-null  float64
+ 15  compatible                  45752 non-null  int64  
+ 16  age_b                       45752 non-null  int64  
+ 17  education_b                 45547 non-null  object 
+ 18  location_b                  45752 non-null  object 
+ 19  career_field_b              45752 non-null  object 
+ 20  favorite_color_b            32585 non-null  object 
+ 21  career_ambition_b           41430 non-null  float64
+ 22  openness_b                  45752 non-null  float64
+ 23  extraversion_b              45752 non-null  float64
+ 24  agreeableness_b             45752 non-null  float64
+ 25  conscientiousness_b         45752 non-null  float64
+ 26  chronotype_b                45247 non-null  float64
+ 27  spontaneity_b               45752 non-null  float64
+ 28  love_language_b             45752 non-null  object 
+ 29  emotional_expressiveness_b  45752 non-null  float64
+dtypes: float64(16), int64(4), object(10)
+memory usage: 10.5+ MB
+```
+
+# Data Preparation
+
+### Inconsistent cases
+
+```python
+categorical_cols = df.select_dtypes(include=['object']).columns
+for col in categorical_cols:
+    # dropna=False จะทำให้เราเห็นด้วยว่ามีค่า NaN (ค่าว่าง) อยู่กี่ตัว
+    print(df[col].value_counts(dropna=False))
+    print("-" * 30 + "\n")
+```
+
+Output:
+```
+education_a
+Bachelor       16238
+Diploma        11289
+Master          9227
+PhD             4511
+High School     4487
+Name: count, dtype: int64
+------------------------------
+
+location_a
+Urban        22315
+Suburban     15785
+Rural         6752
+Sub-urban      173
+Urbn           159
+Sub urban      151
+suburban       145
+urban          143
+URBAN          129
+Name: count, dtype: int64
+------------------------------
+
+career_field_a
+Entrepreneurship    4619
+Finance             4618
+Engineering         4612
+Marketing           4610
+Education           4553
+Tech                4528
+Law                 4501
+Science             4497
+Healthcare          4477
+Creative Arts       4432
+HEALTHCARE            24
+marketing             22
+entrepreneurship      19
+EDUCATION             18
+TECH                  17
+tech                  16
+creative arts         16
+FINANCE               16
+education             16
+engineering           15
+SCIENCE               14
+healthcare            14
+
+... [868 characters omitted] ...
+        4391
+NaN              205
+Name: count, dtype: int64
+------------------------------
+
+location_b
+Urban       22724
+Suburban    16064
+Rural        6812
+urban          67
+suburban       64
+rural          21
+Name: count, dtype: int64
+------------------------------
+
+career_field_b
+Science             4710
+Marketing           4618
+Law                 4606
+Healthcare          4587
+Engineering         4582
+Entrepreneurship    4571
+Finance             4545
+Creative Arts       4544
+Tech                4538
+Education           4451
+Name: count, dtype: int64
+------------------------------
+
+favorite_color_b
+NaN       13167
+yellow     6561
+blue       6552
+?          6507
+GREEN      6489
+Red        6476
+Name: count, dtype: int64
+------------------------------
+
+love_language_b
+Receiving Gifts         9260
+Physical Touch          9162
+Quality Time            9133
+Words of Affirmation    9108
+Acts of Service         9089
+Name: count, dtype: int64
+------------------------------
+```
+
+```python
+import numpy as np
+
+# ---------------------------------------------------------
+# 1. จัดการตัวพิมพ์เล็ก-ใหญ่ และตัดช่องว่าง ให้คลุม "ทุกคอลัมน์ที่เป็นตัวหนังสือ" ทั้ง A และ B
+# ---------------------------------------------------------
+# ดึงชื่อคอลัมน์ที่เป็น Object (ตัวหนังสือ) ออกมาทั้งหมด
+cat_columns = df.select_dtypes(include=['object']).columns
+
+# วนลูปทำ .strip() และ .title() รวดเดียวจบ
+for col in cat_columns:
+    df[col] = df[col].str.strip().str.title()
+
+# ---------------------------------------------------------
+# 2. แก้ไขคำที่พิมพ์ผิด (Typos)
+# ---------------------------------------------------------
+# สร้าง Dictionary จับคู่คำผิด -> คำที่ถูกต้อง
+typo_mapping = {
+    'Urbn': 'Urban',
+    'Sub-Urban': 'Suburban',
+    'Sub Urban': 'Suburban'
+}
+
+# สั่งแทนที่คำผิดในคอลัมน์ location ทั้งสองฝั่ง
+df['location_a'] = df['location_a'].replace(typo_mapping)
+df['location_b'] = df['location_b'].replace(typo_mapping)
+
+# ---------------------------------------------------------
+# 3. กำจัดคำขยะ แปลงให้เป็น NaN ให้หมด
+# ---------------------------------------------------------
+# (ข้อควรระวัง: เราทำ .title() ไปแล้วในขั้นตอนที่ 1 ตัวอักษรตัวแรกจึงเป็นตัวใหญ่
+
+# ---------------------------------------------------------
+# ลองเช็คผลลัพธ์ดูอีกครั้งครับ (ใช้ dropna=False เพื่อดูจำนวน NaN ด้วย)
+# ---------------------------------------------------------
+print("=== Location A ===")
+print(df['location_a'].value_counts(dropna=False))
+print("\n=== Favorite Color B ===")
+print(df['favorite_color_b'].value_counts(dropna=False))
+print("\n=== Love Language A ===")
+print(df['love_language_a'].value_counts(dropna=False))
+```
+
+Output:
+```
+=== Location A ===
+location_a
+Urban       22746
+Suburban    16254
+Rural        6752
+Name: count, dtype: int64
+
+=== Favorite Color B ===
+favorite_color_b
+NaN       13167
+Yellow     6561
+Blue       6552
+?          6507
+Green      6489
+Red        6476
+Name: count, dtype: int64
+
+=== Love Language A ===
+love_language_a
+Receiving Gifts         8788
+Words Of Affirmation    8737
+Quality Time            8726
+Physical Touch          8713
+Acts Of Service         8689
+Unknown                 1312
+?                        636
+Not Sure                  76
+-                         75
+Name: count, dtype: int64
+```
+
+```python
+df.columns
+```
+
+Output:
+```
+Index(['pair_id', 'age_a', 'education_a', 'location_a', 'career_field_a',
+       'favorite_color_a', 'career_ambition_a', 'openness_a', 'extraversion_a',
+       'agreeableness_a', 'conscientiousness_a', 'chronotype_a',
+       'spontaneity_a', 'love_language_a', 'emotional_expressiveness_a',
+       'compatible', 'age_b', 'education_b', 'location_b', 'career_field_b',
+       'favorite_color_b', 'career_ambition_b', 'openness_b', 'extraversion_b',
+       'agreeableness_b', 'conscientiousness_b', 'chronotype_b',
+       'spontaneity_b', 'love_language_b', 'emotional_expressiveness_b'],
+      dtype='object')
+```
+
+```python
+categorical_cols = df.select_dtypes(include=['object']).columns
+for col in categorical_cols:
+    # dropna=False จะทำให้เราเห็นด้วยว่ามีค่า NaN (ค่าว่าง) อยู่กี่ตัว
+    print(df[col].value_counts(dropna=False))
+    print("-" * 30 + "\n")
+```
+
+Output:
+```
+education_a
+Bachelor       16238
+Diploma        11289
+Master          9227
+Phd             4511
+High School     4487
+Name: count, dtype: int64
+------------------------------
+
+location_a
+Urban       22746
+Suburban    16254
+Rural        6752
+Name: count, dtype: int64
+------------------------------
+
+career_field_a
+Entrepreneurship    4651
+Finance             4647
+Marketing           4645
+Engineering         4640
+Education           4587
+Tech                4561
+Law                 4525
+Science             4522
+Healthcare          4515
+Creative Arts       4459
+Name: count, dtype: int64
+------------------------------
+
+favorite_color_a
+NaN       13092
+?          6689
+Yellow     6563
+Blue       6543
+Red        6475
+Green      6390
+Name: count, dtype: int64
+------------------------------
+
+love_language_a
+Receiving Gifts         8788
+Words Of Affirmation    8737
+Quality Time            8726
+Physical Touch          8713
+Acts Of Service         8689
+Unknown                 131
+... [197 characters omitted] ...
+383
+Master          9054
+High School     4540
+Phd             4391
+NaN              205
+Name: count, dtype: int64
+------------------------------
+
+location_b
+Urban       22791
+Suburban    16128
+Rural        6833
+Name: count, dtype: int64
+------------------------------
+
+career_field_b
+Science             4710
+Marketing           4618
+Law                 4606
+Healthcare          4587
+Engineering         4582
+Entrepreneurship    4571
+Finance             4545
+Creative Arts       4544
+Tech                4538
+Education           4451
+Name: count, dtype: int64
+------------------------------
+
+favorite_color_b
+NaN       13167
+Yellow     6561
+Blue       6552
+?          6507
+Green      6489
+Red        6476
+Name: count, dtype: int64
+------------------------------
+
+love_language_b
+Receiving Gifts         9260
+Physical Touch          9162
+Quality Time            9133
+Words Of Affirmation    9108
+Acts Of Service         9089
+Name: count, dtype: int64
+------------------------------
+```
+
+### Duplicates
+
+```python
+df.duplicated().sum()
+```
+
+Output:
+```
+np.int64(0)
+```
+
+```python
+df["pair_id"].duplicated().sum()
+```
+
+Output:
+```
+np.int64(1252)
+```
+
+```python
+df = df.drop_duplicates(subset=['pair_id'], keep='first')
+print(f"จำนวนแถวข้อมูลหลังลบค่าซ้ำ: {len(df)}")
+```
+
+Output:
+```
+จำนวนแถวข้อมูลหลังลบค่าซ้ำ: 44500
+```
+
+### Outliers
+
+```python
+df.describe() # ผิดปกติ: age_a, extraversion_a, age_b, agreeableness_b
+```
+
+Output:
+```
+             pair_id         age_a  career_ambition_a    openness_a  \
+count   44500.000000  44500.000000       39837.000000  44500.000000   
+mean    49943.353281     38.131101           0.497235      0.500359   
+std     28967.275952     40.233927           0.172704      0.222496   
+min         1.000000     18.000000           0.000000      0.000000   
+25%     24786.000000     27.000000           0.380000      0.330000   
+50%     50011.000000     37.000000           0.500000      0.500000   
+75%     75078.250000     46.000000           0.620000      0.670000   
+max    100000.000000    999.000000           1.000000      1.000000   
+
+       extraversion_a  agreeableness_a  conscientiousness_a  chronotype_a  \
+count    44500.000000     44500.000000         44500.000000  44500.000000   
+mean         0.505629         0.500575             0.500041      0.500660   
+std          0.279589         0.257674             0.257832      0.223269   
+min          0.000000         0.
+... [1,624 characters omitted] ...
+      0.670000        0.691547         0.670000   
+max             1.000000      1.000000        1.000000         1.000000   
+
+       conscientiousness_b  chronotype_b  spontaneity_b  \
+count         44500.000000  44003.000000   44500.000000   
+mean              0.500307      0.501692       0.502062   
+std               0.223358      0.223372       0.225161   
+min               0.000000      0.000000       0.000000   
+25%               0.330000      0.330000       0.330000   
+50%               0.500000      0.500000       0.500000   
+75%               0.670000      0.675000       0.670000   
+max               0.990000      1.000000       1.000000   
+
+       emotional_expressiveness_b  
+count                44500.000000  
+mean                     0.500485  
+std                      0.224939  
+min                      0.000000  
+25%                      0.330000  
+50%                      0.500000  
+75%                      0.670000  
+max                      1.000000
+```
+
+```python
+# สร้าง Boxplot ดู Outliers
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+plt.subplot(2, 2, 1)
+sns.boxplot(x='compatible', y='age_a', data=df)
+plt.title(f'age_a')
+plt.show()
+
+plt.subplot(2, 2, 2)
+sns.boxplot(x='compatible', y='extraversion_a', data=df)
+plt.title(f'extraversion_a')
+plt.show()
+
+plt.subplot(2, 2, 3)
+sns.boxplot(x='compatible', y='age_b', data=df)
+plt.title(f'age_b')
+plt.show()
+
+plt.subplot(2, 2, 4)
+sns.boxplot(x='compatible', y='agreeableness_b', data=df)
+plt.title(f'agreeableness_b')
+plt.show()
+```
+
+Output:
+```
+[image/png output omitted]
+[image/png output omitted]
+[image/png output omitted]
+[image/png output omitted]
+```
+
+```python
+import numpy as np
+
+# เปลี่ยนอายุที่เป็นไปไม่ได้ให้เป็น NaN
+df.loc[df['age_a'] > 100, 'age_a'] = np.nan
+df.loc[df['age_a'] <= 0, 'age_a'] = np.nan
+
+df.loc[df['age_b'] <= 0, 'age_b'] = np.nan
+df['age_b'] = df['age_b'].fillna(df['age_b'].median())
+
+# 2. จัดการคะแนน agreeableness_b ที่ติดลบ (ให้ขอบล่างสุดคือ 0)
+df.loc[df['agreeableness_b'] < 0, 'agreeableness_b'] = 0
+```
+
+Output:
+```
+/tmp/ipykernel_30987/2068872844.py:8: SettingWithCopyWarning: 
+A value is trying to be set on a copy of a slice from a DataFrame.
+Try using .loc[row_indexer,col_indexer] = value instead
+
+See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
+  df['age_b'] = df['age_b'].fillna(df['age_b'].median())
+```
+
+### Missing Values
+
+```python
+df.isna().sum()
+```
+
+Output:
+```
+pair_id                           0
+age_a                            72
+education_a                       0
+location_a                        0
+career_field_a                    0
+favorite_color_a              12722
+career_ambition_a              4663
+openness_a                        0
+extraversion_a                    0
+agreeableness_a                   0
+conscientiousness_a               0
+chronotype_a                      0
+spontaneity_a                  2356
+love_language_a                   0
+emotional_expressiveness_a        0
+compatible                        0
+age_b                             0
+education_b                     197
+location_b                        0
+career_field_b                    0
+favorite_color_b              12802
+career_ambition_b              4212
+openness_b                        0
+extraversion_b                    0
+agreeableness_b                   0
+conscientiousness_b               0
+chronotype_b                    497
+spontaneity_b                     0
+love_language_b                   0
+emotional_expressiveness_b        0
+dtype: int64
+```
+
+```python
+categorical_cols = df.select_dtypes(include='object').columns
+for col in categorical_cols:
+    # dropna=False จะทำให้เราเห็นด้วยว่ามีค่า NaN (ค่าว่าง) อยู่กี่ตัว
+    print(df[col].value_counts())
+    print("-" * 30 + "\n")
+```
+
+Output:
+```
+education_a
+Bachelor       15822
+Diploma        10976
+Master          8982
+Phd             4378
+High School     4342
+Name: count, dtype: int64
+------------------------------
+
+location_a
+Urban       22115
+Suburban    15798
+Rural        6587
+Name: count, dtype: int64
+------------------------------
+
+career_field_a
+Engineering         4529
+Finance             4520
+Entrepreneurship    4518
+Marketing           4491
+Education           4474
+Tech                4446
+Science             4407
+Healthcare          4384
+Law                 4371
+Creative Arts       4360
+Name: count, dtype: int64
+------------------------------
+
+favorite_color_a
+?         6503
+Blue      6368
+Yellow    6366
+Red       6327
+Green     6214
+Name: count, dtype: int64
+------------------------------
+
+love_language_a
+Receiving Gifts         8559
+Quality Time            8512
+Words Of Affirmation    8498
+Acts Of Service         8460
+Physical Touch          8439
+Unknown                 1265
+?                  
+... [134 characters omitted] ...
+n_b
+Bachelor       15758
+Diploma        11063
+Master          8809
+High School     4407
+Phd             4266
+Name: count, dtype: int64
+------------------------------
+
+location_b
+Urban       22175
+Suburban    15678
+Rural        6647
+Name: count, dtype: int64
+------------------------------
+
+career_field_b
+Science             4559
+Engineering         4497
+Marketing           4496
+Healthcare          4468
+Entrepreneurship    4443
+Creative Arts       4433
+Tech                4428
+Finance             4423
+Law                 4411
+Education           4342
+Name: count, dtype: int64
+------------------------------
+
+favorite_color_b
+Yellow    6387
+Blue      6371
+?         6338
+Red       6315
+Green     6287
+Name: count, dtype: int64
+------------------------------
+
+love_language_b
+Receiving Gifts         9023
+Physical Touch          8905
+Quality Time            8896
+Acts Of Service         8846
+Words Of Affirmation    8830
+Name: count, dtype: int64
+------------------------------
+```
+
+```python
+missing_values_list = ['?', 'Unknown', ' ', '', 'N/A', 'NA', 'null', 'None']
+
+# 2. สั่งแทนที่คำเหล่านั้นด้วย np.nan ทั้งตาราง
+df.replace(missing_values_list, np.nan, inplace=True)
+
+# เช็กผลลัพธ์ (คราวนี้ .isnull() จะนับเจอแล้ว!)
+print(df.isnull().sum())
+```
+
+Output:
+```
+pair_id                           0
+age_a                            72
+education_a                       0
+location_a                        0
+career_field_a                    0
+favorite_color_a              19225
+career_ambition_a              4663
+openness_a                        0
+extraversion_a                    0
+agreeableness_a                   0
+conscientiousness_a               0
+chronotype_a                      0
+spontaneity_a                  2356
+love_language_a                1883
+emotional_expressiveness_a        0
+compatible                        0
+age_b                             0
+education_b                     197
+location_b                        0
+career_field_b                    0
+favorite_color_b              19140
+career_ambition_b              4212
+openness_b                        0
+extraversion_b                    0
+agreeableness_b                   0
+conscientiousness_b               0
+chronotype_b                    497
+spontaneity_b                     0
+love_language_b                   0
+emotional_expressiveness_b        0
+dtype: int64
+/tmp/ipykernel_30987/3090076695.py:4: SettingWithCopyWarning: 
+A value is trying to be set on a copy of a slice from a DataFrame
+
+See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
+  df.replace(missing_values_list, np.nan, inplace=True)
+```
+
+```python
+# =====================================================================
+# วิธีตรวจสอบว่าข้อมูล "เรียงลำดับมาแล้ว" หรือ "ถูกสุ่ม" (แบบไม่ใช้ Loop)
+# =====================================================================
+
+#!!! sort หรือ monotonic ดูว่ามันเรียงไหมจาก unicode => ถ้า category เป็น low, middle, high จะผิดทันที
+
+# วิธีที่ 1: เปรียบเทียบคอลัมน์เดิม กับ คอลัมน์ที่ถูกจับเรียง (Sort) ใหม่
+# sort แล้ว index เปลี่ยน => False
+is_sorted = df['compatible'].equals(df['compatible'].sort_values())
+
+# วิธีที่ 2: ใช้ is_monotonic_increasing
+# เราสามารถเช็คได้เลยว่าข้อมูลเรียงจากน้อยไปมากอย่างต่อเนื่องหรือไม่
+# ดูแค่ value ไม่สนใจ index => True
+is_monotonic = df['compatible'].is_monotonic_increasing
+
+print(f"ข้อมูลเรียงลำดับตาม Category มาแล้วใช่หรือไม่? (วิธีที่ 1): {is_sorted}")
+print(f"ข้อมูลเรียงลำดับตาม Category มาแล้วใช่หรือไม่? (วิธีที่ 2): {is_monotonic}")
+
+# สรุปผล
+if is_sorted or is_monotonic:
+    print("\n✅ ข้อสรุป: ข้อมูล 'ไม่ได้ถูกสุ่ม' (Not Shuffled) แต่เรียงกลุ่มผู้ป่วยมาให้แล้ว")
+else:
+    print("\n❌ ข้อสรุป: ข้อมูล 'ถูกสุ่มมา' (Shuffled)")
+```
+
+Output:
+```
+ข้อมูลเรียงลำดับตาม Category มาแล้วใช่หรือไม่? (วิธีที่ 1): False
+ข้อมูลเรียงลำดับตาม Category มาแล้วใช่หรือไม่? (วิธีที่ 2): False
+
+❌ ข้อสรุป: ข้อมูล 'ถูกสุ่มมา' (Shuffled)
+```
+
+```python
+cols = list(df.columns)
+cols.remove("compatible")
+cols.append("compatible")
+df = df[cols]
+```
+
+```python
+df.sort_values(by="compatible")
+```
+
+Output:
+```
+       pair_id  age_a  education_a location_a career_field_a favorite_color_a  \
+45737    51068   39.0     Bachelor      Urban     Healthcare           Yellow   
+45736    41673   24.0     Bachelor      Rural        Finance              NaN   
+45735    52794   32.0     Bachelor   Suburban     Healthcare            Green   
+16       34106   23.0       Master   Suburban  Creative Arts              NaN   
+15       43193   49.0      Diploma      Urban  Creative Arts            Green   
+...        ...    ...          ...        ...            ...              ...   
+26       71682   20.0       Master   Suburban            Law           Yellow   
+25       27309   48.0      Diploma      Urban            Law              Red   
+20       87765   54.0  High School      Urban    Engineering              NaN   
+19       34225   21.0     Bachelor   Suburban      Education           Yellow   
+3        78595   43.0  High School      Urban     Healthcare              NaN   
+
+       
+... [2,354 characters omitted] ...
+
+26                    0.19          0.45          0.80       Receiving Gifts   
+25                    0.55          0.33          0.44          Quality Time   
+20                    0.79          0.27          0.57       Acts Of Service   
+19                    0.23          0.26          0.55  Words Of Affirmation   
+3                     0.31          0.46          0.09  Words Of Affirmation   
+
+      emotional_expressiveness_b compatible  
+45737                       0.82          0  
+45736                       0.34          0  
+45735                       0.22          0  
+16                          0.04          0  
+15                          0.60          0  
+...                          ...        ...  
+26                          0.28          1  
+25                          0.31          1  
+20                          0.26          1  
+19                          0.37          1  
+3                           0.64          1  
+
+[44500 rows x 30 columns]
+```
+
+```python
+# =====================================================================
+# วิธีตรวจสอบว่าข้อมูล "เรียงลำดับมาแล้ว" หรือ "ถูกสุ่ม" (แบบไม่ใช้ Loop)
+# =====================================================================
+
+#!!! sort หรือ monotonic ดูว่ามันเรียงไหมจาก unicode => ถ้า category เป็น low, middle, high จะผิดทันที
+
+# วิธีที่ 1: เปรียบเทียบคอลัมน์เดิม กับ คอลัมน์ที่ถูกจับเรียง (Sort) ใหม่
+# sort แล้ว index เปลี่ยน => False
+is_sorted = df['compatible'].equals(df['compatible'].sort_values())
+
+# วิธีที่ 2: ใช้ is_monotonic_increasing
+# เราสามารถเช็คได้เลยว่าข้อมูลเรียงจากน้อยไปมากอย่างต่อเนื่องหรือไม่
+# ดูแค่ value ไม่สนใจ index => True
+is_monotonic = df['compatible'].is_monotonic_increasing
+
+print(f"ข้อมูลเรียงลำดับตาม Category มาแล้วใช่หรือไม่? (วิธีที่ 1): {is_sorted}")
+print(f"ข้อมูลเรียงลำดับตาม Category มาแล้วใช่หรือไม่? (วิธีที่ 2): {is_monotonic}")
+
+# สรุปผล
+if is_sorted or is_monotonic:
+    print("\n✅ ข้อสรุป: ข้อมูล 'ไม่ได้ถูกสุ่ม' (Not Shuffled) แต่เรียงกลุ่มผู้ป่วยมาให้แล้ว")
+else:
+    print("\n❌ ข้อสรุป: ข้อมูล 'ถูกสุ่มมา' (Shuffled)")
+```
+
+Output:
+```
+ข้อมูลเรียงลำดับตาม Category มาแล้วใช่หรือไม่? (วิธีที่ 1): False
+ข้อมูลเรียงลำดับตาม Category มาแล้วใช่หรือไม่? (วิธีที่ 2): False
+
+❌ ข้อสรุป: ข้อมูล 'ถูกสุ่มมา' (Shuffled)
+```
+
+```python
+import missingno as msno
+# msno.matrix(df)
+```
+
+```python
+df.sort_values(by=["age_a"])
+```
+
+Output:
+```
+       pair_id  age_a  education_a location_a    career_field_a  \
+45714    57228   18.0       Master      Urban     Creative Arts   
+4744     14122   18.0     Bachelor      Rural           Science   
+24787    79250   18.0     Bachelor      Rural              Tech   
+32889    79700   18.0          Phd      Urban         Education   
+32896    36648   18.0     Bachelor      Urban           Finance   
+...        ...    ...          ...        ...               ...   
+42207    59680    NaN  High School   Suburban         Education   
+44994    29104    NaN       Master      Urban         Education   
+45107    67849    NaN     Bachelor   Suburban  Entrepreneurship   
+45131    86398    NaN     Bachelor      Urban           Finance   
+45575    65588    NaN       Master      Urban         Education   
+
+      favorite_color_a  career_ambition_a  openness_a  extraversion_a  \
+45714            Green               0.43        0.39            0.31   
+4744               Red       
+... [2,390 characters omitted] ...
+      0.63                 0.68          0.74          0.74   
+45575            0.58                 0.28          0.78          0.62   
+
+            love_language_b emotional_expressiveness_b compatible  
+45714       Receiving Gifts                       0.60          0  
+4744   Words Of Affirmation                       0.35          1  
+24787  Words Of Affirmation                       0.47          0  
+32889          Quality Time                       0.48          1  
+32896        Physical Touch                       0.21          0  
+...                     ...                        ...        ...  
+42207          Quality Time                       0.41          0  
+44994       Acts Of Service                       0.62          1  
+45107          Quality Time                       0.77          0  
+45131        Physical Touch                       0.39          1  
+45575  Words Of Affirmation                       0.49          0  
+
+[44500 rows x 30 columns]
+```
+
+```python
+# msno.matrix(df)
+```
+
+```python
+df.sort_values(by=["age_b"])
+```
+
+Output:
+```
+       pair_id  age_a  education_a location_a career_field_a favorite_color_a  \
+35988    82045   41.0  High School   Suburban      Marketing             Blue   
+36126    83593   51.0     Bachelor      Urban    Engineering           Yellow   
+56       80451   52.0       Master      Urban        Finance              NaN   
+49       80689   26.0       Master      Urban  Creative Arts              Red   
+12874    69965   19.0     Bachelor      Urban           Tech              NaN   
+...        ...    ...          ...        ...            ...              ...   
+9303     58526   19.0     Bachelor      Urban      Education              NaN   
+36054     3412   22.0     Bachelor   Suburban        Science             Blue   
+18101    25188   53.0       Master   Suburban     Healthcare              NaN   
+36125    69986   55.0  High School   Suburban            Law              NaN   
+18039    24110   29.0     Bachelor   Suburban  Creative Arts              NaN   
+
+       
+... [2,354 characters omitted] ...
+
+9303                  0.27          0.15          0.49  Words Of Affirmation   
+36054                 0.34          0.16          0.59  Words Of Affirmation   
+18101                 0.41          0.50          0.45        Physical Touch   
+36125                 0.77          0.51          0.28       Receiving Gifts   
+18039                 0.40          0.58          0.61  Words Of Affirmation   
+
+      emotional_expressiveness_b compatible  
+35988                       0.61          1  
+36126                       0.71          1  
+56                          0.70          0  
+49                          0.43          1  
+12874                       0.90          1  
+...                          ...        ...  
+9303                        0.32          0  
+36054                       0.16          1  
+18101                       0.61          1  
+36125                       0.76          0  
+18039                       0.49          0  
+
+[44500 rows x 30 columns]
+```
+
+```python
+# msno.matrix(df)
+```
+
+```python
+
+def calculate_missing_percentage(col):
+    count_missing = col.isnull().sum()
+    total_rows = len(col)
+    percentage = (count_missing / total_rows) * 100
+    return percentage
+
+# 1. สร้างช่วงอายุ
+age_bins = pd.cut(df['age_a'], bins=[20, 30, 40, 50, 60],
+                  labels=['20-30', '31-40', '41-50', '51-60'])
+
+# 2. หาคอลัมน์ที่มี Missing
+missing_cols = df.columns[df.isnull().any()]
+
+# 3. รันลูปวิเคราะห์
+for col in missing_cols:
+    print(f"--- วิเคราะห์การหายของ {col} เทียบกับช่วงอายุ ---")
+
+    analysis = df.groupby(age_bins, observed=False)[col].apply(calculate_missing_percentage)
+
+    print(analysis.round(2).astype(str) + ' %')
+    print("-" * 40)
+    print("\n")
+```
+
+Output:
+```
+--- วิเคราะห์การหายของ age_a เทียบกับช่วงอายุ ---
+age_a
+20-30    0.0 %
+31-40    0.0 %
+41-50    0.0 %
+51-60    0.0 %
+Name: age_a, dtype: object
+----------------------------------------
+
+--- วิเคราะห์การหายของ favorite_color_a เทียบกับช่วงอายุ ---
+age_a
+20-30    43.06 %
+31-40    42.81 %
+41-50    43.68 %
+51-60    43.23 %
+Name: favorite_color_a, dtype: object
+----------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_a เทียบกับช่วงอายุ ---
+age_a
+20-30      0.0 %
+31-40      0.0 %
+41-50    19.72 %
+51-60     40.0 %
+Name: career_ambition_a, dtype: object
+----------------------------------------
+
+--- วิเคราะห์การหายของ spontaneity_a เทียบกับช่วงอายุ ---
+age_a
+20-30     5.3 %
+31-40    5.32 %
+41-50    5.14 %
+51-60    5.57 %
+Name: spontaneity_a, dtype: object
+----------------------------------------
+
+--- วิเคราะห์การหายของ love_language_a เทียบกับช่วงอายุ ---
+age_a
+20-30    4.41 %
+31-40    4.37 %
+41-50    4.01 %
+51-60    4.05 %
+Name: love_language_a, dtype: object
+----------------------------------------
+
+--- วิเคราะห์การหายของ education_b เทียบกับช่วงอายุ ---
+age_a
+20-30    0.38 %
+31-40    0.45 %
+41-50     0.5 %
+51-60     0.5 %
+Name: education_b, dtype: object
+----------------------------------------
+
+--- วิเคราะห์การหายของ favorite_color_b เทียบกับช่วงอายุ ---
+age_a
+20-30    42.85 %
+31-40    42.89 %
+41-50    43.18 %
+51-60    43.16 %
+Name: favorite_color_b, dtype: object
+----------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_b เทียบกับช่วงอายุ ---
+age_a
+20-30    9.72 %
+31-40    9.45 %
+41-50    9.62 %
+51-60    8.92 %
+Name: career_ambition_b, dtype: object
+----------------------------------------
+
+--- วิเคราะห์การหายของ chronotype_b เทียบกับช่วงอายุ ---
+age_a
+20-30    1.09 %
+31-40    0.95 %
+41-50     1.3 %
+51-60    1.09 %
+Name: chronotype_b, dtype: object
+----------------------------------------
+```
+
+```python
+# ฟังก์ชันคำนวณร้อยละของข้อมูลที่หายไป
+def calculate_missing_percentage(col):
+    count_missing = col.isnull().sum()
+    total_rows = len(col)
+    percentage = (count_missing / total_rows) * 100
+    return percentage
+
+# 1. หาคอลัมน์ที่มี Missing ทั้งหมด
+missing_cols = df.columns[df.isnull().any()]
+
+# 2. กันเหนียว: ตัดคอลัมน์ 'education' ออกจากลิสต์ตัวถูกเช็ค เพื่อไม่ให้มันเอาไปเทียบกับตัวเอง
+missing_cols = missing_cols.drop('education', errors='ignore')
+
+# 3. รันลูปวิเคราะห์การหายไปของแต่ละคอลัมน์
+for col in missing_cols:
+    # แก้ข้อความให้ตรงกับสิ่งที่เรากำลังวิเคราะห์ (education)
+    print(f"--- วิเคราะห์การหายของ {col} เทียบกับระดับการศึกษา (Education) ---")
+
+    # ใส่ dropna=False เพื่อให้แสดงกลุ่มที่ education เป็น NaN ขึ้นมาด้วย
+    analysis = df.groupby('education_a', dropna=False)[col].apply(calculate_missing_percentage)
+
+    print(analysis.round(2).astype(str) + ' %')
+    print("-" * 50)
+    print("\n")
+```
+
+Output:
+```
+--- วิเคราะห์การหายของ age_a เทียบกับระดับการศึกษา (Education) ---
+education_a
+Bachelor       0.18 %
+Diploma        0.11 %
+High School    0.21 %
+Master          0.2 %
+Phd            0.11 %
+Name: age_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ favorite_color_a เทียบกับระดับการศึกษา (Education) ---
+education_a
+Bachelor        43.6 %
+Diploma        42.47 %
+High School    43.76 %
+Master         43.45 %
+Phd            42.53 %
+Name: favorite_color_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_a เทียบกับระดับการศึกษา (Education) ---
+education_a
+Bachelor        10.7 %
+Diploma        10.42 %
+High School    10.27 %
+Master         10.18 %
+Phd            10.64 %
+Name: career_ambition_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ spontaneity_a เทียบกับระดับการศึกษา (Education) ---
+education_a
+Bachelor       5.49 %
+Diploma 
+... [627 characters omitted] ...
+ %
+Phd            0.41 %
+Name: education_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ favorite_color_b เทียบกับระดับการศึกษา (Education) ---
+education_a
+Bachelor       42.48 %
+Diploma         43.2 %
+High School     43.0 %
+Master         43.52 %
+Phd            43.42 %
+Name: favorite_color_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_b เทียบกับระดับการศึกษา (Education) ---
+education_a
+Bachelor       9.37 %
+Diploma         9.6 %
+High School     9.4 %
+Master         9.37 %
+Phd            9.71 %
+Name: career_ambition_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ chronotype_b เทียบกับระดับการศึกษา (Education) ---
+education_a
+Bachelor       1.11 %
+Diploma        1.08 %
+High School    1.34 %
+Master         1.02 %
+Phd            1.21 %
+Name: chronotype_b, dtype: object
+--------------------------------------------------
+```
+
+```python
+# ฟังก์ชันคำนวณร้อยละของข้อมูลที่หายไป
+def calculate_missing_percentage(col):
+    count_missing = col.isnull().sum()
+    total_rows = len(col)
+    percentage = (count_missing / total_rows) * 100
+    return percentage
+
+# 1. หาคอลัมน์ที่มี Missing ทั้งหมด
+missing_cols = df.columns[df.isnull().any()]
+
+# 2. กันเหนียว: ตัดคอลัมน์ 'education' ออกจากลิสต์ตัวถูกเช็ค เพื่อไม่ให้มันเอาไปเทียบกับตัวเอง
+missing_cols = missing_cols.drop('location', errors='ignore')
+
+# 3. รันลูปวิเคราะห์การหายไปของแต่ละคอลัมน์
+for col in missing_cols:
+    # แก้ข้อความให้ตรงกับสิ่งที่เรากำลังวิเคราะห์ (education)
+    print(f"--- วิเคราะห์การหายของ {col} เทียบกับที่อยู่ (location) ---")
+
+    # ใส่ dropna=False เพื่อให้แสดงกลุ่มที่ education เป็น NaN ขึ้นมาด้วย
+    analysis = df.groupby('location_a', dropna=False)[col].apply(calculate_missing_percentage)
+
+    print(analysis.round(2).astype(str) + ' %')
+    print("-" * 50)
+    print("\n")
+```
+
+Output:
+```
+--- วิเคราะห์การหายของ age_a เทียบกับที่อยู่ (location) ---
+location_a
+Rural       0.15 %
+Suburban    0.19 %
+Urban       0.14 %
+Name: age_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ favorite_color_a เทียบกับที่อยู่ (location) ---
+location_a
+Rural       42.63 %
+Suburban    43.89 %
+Urban       42.88 %
+Name: favorite_color_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_a เทียบกับที่อยู่ (location) ---
+location_a
+Rural       10.41 %
+Suburban    10.39 %
+Urban       10.56 %
+Name: career_ambition_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ spontaneity_a เทียบกับที่อยู่ (location) ---
+location_a
+Rural       5.47 %
+Suburban    5.36 %
+Urban        5.2 %
+Name: spontaneity_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ love_language_a เทียบกับที่อยู่ (location) ---
+location_a
+... [72 characters omitted] ...
+guage_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ education_b เทียบกับที่อยู่ (location) ---
+location_a
+Rural        0.5 %
+Suburban    0.43 %
+Urban       0.43 %
+Name: education_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ favorite_color_b เทียบกับที่อยู่ (location) ---
+location_a
+Rural        42.6 %
+Suburban    42.78 %
+Urban        43.3 %
+Name: favorite_color_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_b เทียบกับที่อยู่ (location) ---
+location_a
+Rural        9.9 %
+Suburban    9.12 %
+Urban       9.59 %
+Name: career_ambition_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ chronotype_b เทียบกับที่อยู่ (location) ---
+location_a
+Rural       1.17 %
+Suburban    1.15 %
+Urban       1.08 %
+Name: chronotype_b, dtype: object
+--------------------------------------------------
+```
+
+```python
+# ฟังก์ชันคำนวณร้อยละของข้อมูลที่หายไป
+def calculate_missing_percentage(col):
+    count_missing = col.isnull().sum()
+    total_rows = len(col)
+    percentage = (count_missing / total_rows) * 100
+    return percentage
+
+# 1. หาคอลัมน์ที่มี Missing ทั้งหมด
+missing_cols = df.columns[df.isnull().any()]
+
+# 2. กันเหนียว: ตัดคอลัมน์ 'education' ออกจากลิสต์ตัวถูกเช็ค เพื่อไม่ให้มันเอาไปเทียบกับตัวเอง
+missing_cols = missing_cols.drop('career_field', errors='ignore')
+
+# 3. รันลูปวิเคราะห์การหายไปของแต่ละคอลัมน์
+for col in missing_cols:
+    # แก้ข้อความให้ตรงกับสิ่งที่เรากำลังวิเคราะห์ (education)
+    print(f"--- วิเคราะห์การหายของ {col} เทียบกับอาชีพ (career_field) ---")
+
+    # ใส่ dropna=False เพื่อให้แสดงกลุ่มที่ education เป็น NaN ขึ้นมาด้วย
+    analysis = df.groupby('career_field_a', dropna=False)[col].apply(calculate_missing_percentage)
+
+    print(analysis.round(2).astype(str) + ' %')
+    print("-" * 50)
+    print("\n")
+```
+
+Output:
+```
+--- วิเคราะห์การหายของ age_a เทียบกับอาชีพ (career_field) ---
+career_field_a
+Creative Arts       0.21 %
+Education            0.2 %
+Engineering         0.13 %
+Entrepreneurship     0.2 %
+Finance             0.13 %
+Healthcare          0.14 %
+Law                 0.16 %
+Marketing           0.13 %
+Science             0.16 %
+Tech                0.16 %
+Name: age_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ favorite_color_a เทียบกับอาชีพ (career_field) ---
+career_field_a
+Creative Arts       43.94 %
+Education           41.35 %
+Engineering         42.68 %
+Entrepreneurship    42.87 %
+Finance             43.27 %
+Healthcare           44.5 %
+Law                 43.65 %
+Marketing           41.35 %
+Science              44.2 %
+Tech                44.29 %
+Name: favorite_color_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_a เทียบกับอาชีพ (career_field) ---
+career_field_a
+Creat
+... [2,074 characters omitted] ...
+rite_color_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_b เทียบกับอาชีพ (career_field) ---
+career_field_a
+Creative Arts        8.85 %
+Education           10.19 %
+Engineering          9.98 %
+Entrepreneurship     9.67 %
+Finance              9.42 %
+Healthcare          10.15 %
+Law                  9.17 %
+Marketing            9.26 %
+Science              8.58 %
+Tech                 9.33 %
+Name: career_ambition_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ chronotype_b เทียบกับอาชีพ (career_field) ---
+career_field_a
+Creative Arts       1.08 %
+Education           1.21 %
+Engineering         0.93 %
+Entrepreneurship    1.13 %
+Finance             0.97 %
+Healthcare           1.3 %
+Law                 1.21 %
+Marketing           1.09 %
+Science             1.13 %
+Tech                1.12 %
+Name: chronotype_b, dtype: object
+--------------------------------------------------
+```
+
+```python
+# ฟังก์ชันคำนวณร้อยละของข้อมูลที่หายไป
+def calculate_missing_percentage(col):
+    count_missing = col.isnull().sum()
+    total_rows = len(col)
+    percentage = (count_missing / total_rows) * 100
+    return percentage
+
+# 1. หาคอลัมน์ที่มี Missing ทั้งหมด
+missing_cols = df.columns[df.isnull().any()]
+
+# 2. กันเหนียว: ตัดคอลัมน์ 'education' ออกจากลิสต์ตัวถูกเช็ค เพื่อไม่ให้มันเอาไปเทียบกับตัวเอง
+missing_cols = missing_cols.drop('education', errors='ignore')
+
+# 3. รันลูปวิเคราะห์การหายไปของแต่ละคอลัมน์
+for col in missing_cols:
+    # แก้ข้อความให้ตรงกับสิ่งที่เรากำลังวิเคราะห์ (education)
+    print(f"--- วิเคราะห์การหายของ {col} เทียบกับระดับการศึกษา (Education) ---")
+
+    # ใส่ dropna=False เพื่อให้แสดงกลุ่มที่ education เป็น NaN ขึ้นมาด้วย
+    analysis = df.groupby('education_b', dropna=False)[col].apply(calculate_missing_percentage)
+
+    print(analysis.round(2).astype(str) + ' %')
+    print("-" * 50)
+    print("\n")
+```
+
+Output:
+```
+--- วิเคราะห์การหายของ age_a เทียบกับระดับการศึกษา (Education) ---
+education_b
+Bachelor       0.16 %
+Diploma        0.21 %
+High School    0.11 %
+Master         0.17 %
+Phd            0.07 %
+NaN             0.0 %
+Name: age_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ favorite_color_a เทียบกับระดับการศึกษา (Education) ---
+education_b
+Bachelor       43.45 %
+Diploma         43.2 %
+High School    42.52 %
+Master         43.24 %
+Phd            43.11 %
+NaN            39.09 %
+Name: favorite_color_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_a เทียบกับระดับการศึกษา (Education) ---
+education_b
+Bachelor       10.43 %
+Diploma         10.5 %
+High School    10.78 %
+Master           9.9 %
+Phd            11.37 %
+NaN            12.69 %
+Name: career_ambition_a, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ spontaneity_a เทียบกับระดั
+... [840 characters omitted] ...
+-----------------------------------
+
+--- วิเคราะห์การหายของ favorite_color_b เทียบกับระดับการศึกษา (Education) ---
+education_b
+Bachelor       43.38 %
+Diploma        42.93 %
+High School    41.68 %
+Master         43.06 %
+Phd            43.16 %
+NaN            42.64 %
+Name: favorite_color_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ career_ambition_b เทียบกับระดับการศึกษา (Education) ---
+education_b
+Bachelor        4.97 %
+Diploma        14.82 %
+High School    34.13 %
+Master          2.16 %
+Phd             1.88 %
+NaN             8.12 %
+Name: career_ambition_b, dtype: object
+--------------------------------------------------
+
+--- วิเคราะห์การหายของ chronotype_b เทียบกับระดับการศึกษา (Education) ---
+education_b
+Bachelor       1.23 %
+Diploma        1.03 %
+High School    1.11 %
+Master         1.19 %
+Phd            0.77 %
+NaN            1.02 %
+Name: chronotype_b, dtype: object
+--------------------------------------------------
+```
+
+#### Fill
+
+1. Outlier อาจไม่ใช่ "ความผิดพลาด" แต่เป็น "ข้อมูลจริงที่มีค่า (Information)"
+เวลาเราพล็อต Boxplot แล้วเจอจุดที่กระเด็นออกไปไกลๆ (Outlier) เรามักจะเผลอคิดว่ามันคือข้อมูลขยะที่ต้องกำจัดทิ้ง แต่ในหลายๆ กรณี Outlier คือกลุ่มตัวอย่างที่สำคัญมาก ครับ
+
+เช่น ในตารางนี้ มีคนที่มีระดับความทะเยอทะยาน (career_ambition) สูงถึง 1.0 (เต็มแม็กซ์) หรือคนที่มีอายุ 55 ปี (ซึ่งอาจจะหลุดขอบ Boxplot ของกลุ่มอายุ 20-30 ปี)
+
+ถ้าเราตัดคนเหล่านี้ทิ้งไปก่อน เราอาจจะสูญเสีย Pattern ที่ว่า "คนอายุเยอะ มีแนวโน้มจะไม่กรอกข้อมูลบางช่อง" ไปเลยก็ได้ครับ
+
+2. การลบ Outlier ทิ้ง อาจทำให้เกิด Missing Data เพิ่มขึ้นแบบไม่ตั้งใจ
+สมมติว่าคุณเจอ Outlier ในคอลัมน์ age_a (สมมติว่ามีคนกรอกอายุ 999 ปี) แล้วคุณสั่ง Drop แถวนั้นทิ้งไปทั้งแถว... สิ่งที่เกิดขึ้นคือ คุณจะสูญเสียข้อมูลที่ดีในคอลัมน์อื่นๆ ของคนๆ นั้นไปด้วย (เช่น เขาอาจจะกรอกอาชีพ ภาษารัก และสีที่ชอบมาอย่างสมบูรณ์แบบ)
+
+```python
+import pandas as pd
+
+# ---------------------------------------------------------
+# 1. เติม age_a ให้เต็มก่อน (สำคัญมาก เพราะต้องใช้เป็นเกณฑ์ในข้อ 2)
+# ---------------------------------------------------------
+# ใช้อายุตรงกลาง (Median) ของคนทั้งหมดมาเติม
+df['age_a'] = df['age_a'].fillna(df['age_a'].median())
+
+# ---------------------------------------------------------
+# 2. เติมกลุ่มที่เป็น MAR (สัมพันธ์กับคอลัมน์อื่น)
+# ---------------------------------------------------------
+# สร้างกลุ่มอายุใหม่ (ตอนนี้ age_a ไม่มี NaN แล้ว)
+age_bins_a = pd.cut(df['age_a'], bins=[0, 30, 40, 50, 100])
+
+# เติม career_ambition_a ด้วย Median ของแต่ละช่วงอายุ
+df['career_ambition_a'] = df['career_ambition_a'].fillna(
+    df.groupby(age_bins_a, observed=False)['career_ambition_a'].transform('median')
+)
+
+# เติม career_ambition_b ด้วย Median ของแต่ละระดับการศึกษา
+df['career_ambition_b'] = df['career_ambition_b'].fillna(
+    df.groupby('education_b', observed=False)['career_ambition_b'].transform('median')
+)
+
+# ---------------------------------------------------------
+# 3. เติมกลุ่มที่หายไปน้อย และไม่มีแพทเทิร์นชัดเจน (ใช้ Median รวม)
+# ---------------------------------------------------------
+df['spontaneity_a'] = df['spontaneity_a'].fillna(df['spontaneity_a'].median())
+df['chronotype_b'] = df['chronotype_b'].fillna(df['chronotype_b'].median())
+
+# เช็คความเรียบร้อยรอบสุดท้าย!
+print(df[['age_a', 'career_ambition_a', 'spontaneity_a', 'career_ambition_b', 'chronotype_b']].isnull().sum())
+```
+
+Output:
+```
+age_a                 0
+career_ambition_a     0
+spontaneity_a         0
+career_ambition_b    16
+chronotype_b          0
+dtype: int64
+```
+
+```python
+# 1. กลุ่มที่เป็น MAR ชัดเจน (หายไปอย่างมีนัยสำคัญกับคอลัมน์อื่น)
+
+# career_ambition_a: คนอายุ 41+ หายไป 19-39% ส่วนคนอายุน้อยไม่หายเลย
+# career_ambition_b: คนจบ High School หายไป 34% ส่วนคนจบ ป.ตรี หายแค่ 4%
+
+# สร้างช่วงอายุก่อน (ปรับ bins ให้ครอบคลุมอายุ min/max)
+age_bins_a = pd.cut(df['age_a'], bins=[0, 30, 40, 50, 100])
+
+# เติม ambition_a ด้วยค่า Median ตามช่วงอายุ
+df['career_ambition_a'] = df['career_ambition_a'].fillna(df.groupby(age_bins_a, observed=False)['career_ambition_a'].transform('median'))
+
+# เติม ambition_b ด้วยค่า Median ตามระดับการศึกษา
+df['career_ambition_b'] = df['career_ambition_b'].fillna(df.groupby('education_b', observed=False)['career_ambition_b'].transform('median'))
+```
+
+```python
+# 2. กลุ่มที่ข้อมูลแหว่งเยอะมาก (Missing > 40%)
+# favorite_color_a และ favorite_color_b หายไปเกือบ 43% ในทุกกลุ่มอายุ/การศึกษา
+# วิธีแก้: การเติมด้วยค่า Mode (สีที่คนชอบเยอะสุด) จะทำให้ข้อมูลเพี้ยนอย่างรุนแรง และเราวิเคราะห์แล้วว่ามันหายแบบสุ่มๆ (MCAR) ดังนั้นให้ตั้งเป็น Category ใหม่ไปเลยครับว่า "Not Specified" หรือเติมคำว่า Unknown กลับเข้าไป
+
+df['favorite_color_a'] = df['favorite_color_a'].fillna('Not Specified')
+df['favorite_color_b'] = df['favorite_color_b'].fillna('Not Specified')
+```
+
+```python
+# 3. กลุ่มที่เป็น Categorical (ตัวหนังสือ) และหายไปน้อย (< 5%)
+# love_language_a (4%)
+# education_b (<1%)
+# วิธีแก้: หายน้อยมากและไม่เจอ Pattern ชัดเจน สามารถเติมด้วย ค่าฐานนิยม (Mode) หรือค่าที่มีความถี่สูงสุดของคอลัมน์นั้นๆ ได้เลยครับ
+
+df['love_language_a'] = df['love_language_a'].fillna(df['love_language_a'].mode()[0])
+df['education_b'] = df['education_b'].fillna(df['education_b'].mode()[0])
+```
+
+```python
+# !!!!!!! กลับมาจัดการ outlier จริงๆ
+# ตัวอย่างการทำ Capping ที่ Percentile ที่ 99
+upper_limit = df['extraversion_a'].quantile(0.99)
+df.loc[df['extraversion_a'] > upper_limit, 'extraversion_a'] = upper_limit
+```
+
+```python
+df
+```
+
+Output:
+```
+       pair_id  age_a  education_a location_a career_field_a favorite_color_a  \
+0        64402   48.0       Master      Urban      Marketing    Not Specified   
+1        95747   32.0     Bachelor   Suburban           Tech           Yellow   
+2        70366   22.0     Bachelor   Suburban  Creative Arts    Not Specified   
+3        78595   43.0  High School      Urban     Healthcare    Not Specified   
+4        56167   35.0     Bachelor   Suburban     Healthcare            Green   
+...        ...    ...          ...        ...            ...              ...   
+45745    86280   36.0     Bachelor   Suburban        Finance    Not Specified   
+45746    58859   48.0      Diploma   Suburban    Engineering    Not Specified   
+45749    87143   44.0       Master   Suburban           Tech              Red   
+45750    82307   34.0     Bachelor   Suburban    Engineering    Not Specified   
+45751    83557   26.0  High School      Rural      Marketing           Yellow   
+
+       
+... [2,354 characters omitted] ...
+
+45745                 0.11          0.27          0.25       Acts Of Service   
+45746                 0.16          0.68          0.62        Physical Touch   
+45749                 0.48          0.43          0.27  Words Of Affirmation   
+45750                 0.32          0.60          0.88          Quality Time   
+45751                 0.42          0.80          0.12        Physical Touch   
+
+      emotional_expressiveness_b compatible  
+0                           0.92          0  
+1                           0.61          0  
+2                           0.53          0  
+3                           0.64          1  
+4                           0.86          1  
+...                          ...        ...  
+45745                       0.72          0  
+45746                       0.20          0  
+45749                       0.36          1  
+45750                       0.28          0  
+45751                       0.85          0  
+
+[44500 rows x 30 columns]
+```
+
+```python
+categorical_cols = df.select_dtypes(include=['object']).columns
+for col in categorical_cols:
+    # dropna=False จะทำให้เราเห็นด้วยว่ามีค่า NaN (ค่าว่าง) อยู่กี่ตัว
+    print(df[col].value_counts(dropna=False))
+    print("-" * 30 + "\n")
+```
+
+Output:
+```
+education_a
+Bachelor       15822
+Diploma        10976
+Master          8982
+Phd             4378
+High School     4342
+Name: count, dtype: int64
+------------------------------
+
+location_a
+Urban       22115
+Suburban    15798
+Rural        6587
+Name: count, dtype: int64
+------------------------------
+
+career_field_a
+Engineering         4529
+Finance             4520
+Entrepreneurship    4518
+Marketing           4491
+Education           4474
+Tech                4446
+Science             4407
+Healthcare          4384
+Law                 4371
+Creative Arts       4360
+Name: count, dtype: int64
+------------------------------
+
+favorite_color_a
+Not Specified    19225
+Blue              6368
+Yellow            6366
+Red               6327
+Green             6214
+Name: count, dtype: int64
+------------------------------
+
+love_language_a
+Receiving Gifts         10442
+Quality Time             8512
+Words Of Affirmation     8498
+Acts Of Service          8460
+Physical Touch           8439
+Not
+... [163 characters omitted] ...
+11063
+Master          8809
+High School     4407
+Phd             4266
+Name: count, dtype: int64
+------------------------------
+
+location_b
+Urban       22175
+Suburban    15678
+Rural        6647
+Name: count, dtype: int64
+------------------------------
+
+career_field_b
+Science             4559
+Engineering         4497
+Marketing           4496
+Healthcare          4468
+Entrepreneurship    4443
+Creative Arts       4433
+Tech                4428
+Finance             4423
+Law                 4411
+Education           4342
+Name: count, dtype: int64
+------------------------------
+
+favorite_color_b
+Not Specified    19140
+Yellow            6387
+Blue              6371
+Red               6315
+Green             6287
+Name: count, dtype: int64
+------------------------------
+
+love_language_b
+Receiving Gifts         9023
+Physical Touch          8905
+Quality Time            8896
+Acts Of Service         8846
+Words Of Affirmation    8830
+Name: count, dtype: int64
+------------------------------
+```
+
+# Feature Engineering
+
+```python
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# 1. โหลดข้อมูลดิบ (ที่ยังมีคอลัมน์ตั้งต้นครบถ้วน)
+# df_raw = pd.read_csv('cupid_data_raw.csv')
+
+# 2. ตั้งค่าตัวแปรที่อยากดู (สามารถเปลี่ยนเป็น _b เพื่อดูของ Person B ได้)
+features_to_plot = ['education_a', 'location_a', 'love_language_a']
+
+# 3. สร้างพื้นที่วาดกราฟ (ขนาด 3 กราฟเรียงกัน)
+plt.figure(figsize=(18, 5))
+
+for i, col in enumerate(features_to_plot, 1):
+    plt.subplot(1, 3, i)
+
+    # พล็อตกราฟแท่งแนวนอน (เพื่อให้ชื่อหมวดหมู่ที่ยาวๆ อ่านง่ายขึ้น)
+    ax = sns.countplot(y=col, data=df, palette='pastel',
+                       order=df[col].value_counts().index) # เรียงจากมากไปน้อย
+
+    plt.title(f'Data Balance of {col}', fontsize=14)
+    plt.xlabel('จำนวน (Count)', fontsize=12)
+    plt.ylabel('')
+
+    # ใส่ตัวเลขกำกับที่ปลายกราฟแท่ง
+    for p in ax.patches:
+        ax.annotate(f'{int(p.get_width())}',
+                    (p.get_width(), p.get_y() + p.get_height() / 2.),
+                    ha='left', va='center',
+                    xytext=(5, 0),
+                    textcoords='offset points')
+
+plt.tight_layout()
+plt.show()
+```
+
+Output:
+```
+/tmp/ipykernel_30987/3876289563.py:17: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `y` variable to `hue` and set `legend=False` for the same effect.
+
+  ax = sns.countplot(y=col, data=df, palette='pastel',
+/tmp/ipykernel_30987/3876289563.py:17: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `y` variable to `hue` and set `legend=False` for the same effect.
+
+  ax = sns.countplot(y=col, data=df, palette='pastel',
+/tmp/ipykernel_30987/3876289563.py:17: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `y` variable to `hue` and set `legend=False` for the same effect.
+
+  ax = sns.countplot(y=col, data=df, palette='pastel',
+/tmp/ipykernel_30987/3876289563.py:32: UserWarning: Glyph 3592 (\N{THAI CHARACTER CHO CHAN}) missing from font(s) DejaVu Sans.
+  plt.tight_layout()
+/
+... [260 characters omitted] ...
+aVu Sans.
+  plt.tight_layout()
+/tmp/ipykernel_30987/3876289563.py:32: UserWarning: Glyph 3623 (\N{THAI CHARACTER WO WAEN}) missing from font(s) DejaVu Sans.
+  plt.tight_layout()
+/usr/local/lib/python3.12/dist-packages/IPython/core/pylabtools.py:151: UserWarning: Glyph 3592 (\N{THAI CHARACTER CHO CHAN}) missing from font(s) DejaVu Sans.
+  fig.canvas.print_figure(bytes_io, **kw)
+/usr/local/lib/python3.12/dist-packages/IPython/core/pylabtools.py:151: UserWarning: Glyph 3635 (\N{THAI CHARACTER SARA AM}) missing from font(s) DejaVu Sans.
+  fig.canvas.print_figure(bytes_io, **kw)
+/usr/local/lib/python3.12/dist-packages/IPython/core/pylabtools.py:151: UserWarning: Glyph 3609 (\N{THAI CHARACTER NO NU}) missing from font(s) DejaVu Sans.
+  fig.canvas.print_figure(bytes_io, **kw)
+/usr/local/lib/python3.12/dist-packages/IPython/core/pylabtools.py:151: UserWarning: Glyph 3623 (\N{THAI CHARACTER WO WAEN}) missing from font(s) DejaVu Sans.
+  fig.canvas.print_figure(bytes_io, **kw)
+[image/png output omitted]
+```
+
+```python
+numeric_df = df.select_dtypes(include=['number'])
+
+# 2. คำนวณค่า Correlation (ค่าเริ่มต้นคือ Pearson)
+corr_matrix = numeric_df.corr()
+
+# 3. ตั้งค่าขนาดของกราฟ (ปรับขนาดได้ตามความเหมาะสมของจำนวนตัวแปร)
+plt.figure(figsize=(12, 10))
+
+# 4. พล็อตกราฟ Heatmap
+# annot=True : แสดงตัวเลขค่า correlation ในกราฟ
+# cmap='coolwarm' : ใช้โทนสี ฟ้า(ติดลบ) - แดง(บวก)
+# fmt=".2f" : แสดงทศนิยม 2 ตำแหน่ง
+sns.heatmap(corr_matrix,
+            annot=True,
+            cmap='coolwarm',
+            fmt=".2f",
+            linewidths=0.5,
+            cbar_kws={"shrink": .8}) # ปรับขนาดแถบสีด้านข้างให้สวยงาม
+
+# 5. ใส่ชื่อกราฟและแสดงผล
+plt.title('Correlation Matrix of All Numeric Features', fontsize=16)
+plt.tight_layout()
+plt.show()
+```
+
+```python
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+import numpy as np
+
+# ==========================================
+# 1. สร้าง Pivot Table 2 เวอร์ชั่น (% และ จำนวน)
+# ==========================================
+mean_matrix = df.pivot_table(index='career_field_a',
+                             columns='career_field_b',
+                             values='compatible',
+                             aggfunc='mean') * 100
+
+count_matrix = df.pivot_table(index='career_field_a',
+                              columns='career_field_b',
+                              values='compatible',
+                              aggfunc='count')
+
+# ==========================================
+# 🌟 1.5 กำหนดลำดับ Label เอง (Custom Sorting)
+# ==========================================
+# *** เปลี่ยนชื่ออาชีพในลิสต์นี้ให้ตรงกับข้อมูลของคุณ และเรียงลำดับได้ตามใจชอบเลยครับ ***
+my_custom_order = [
+    'Law',              # กฎหมาย/กฎเกณฑ์
+    'Finance',          # ตัวเลข/วิเคราะห์
+    'Tech',             # โลจิก/ระบบ
+    'Engineering',      # คำนวณ/สร้าง
+    'Science',          # วิจัย/ทดลอง
+    'Entrepreneurship', # ธุรกิจ/บริหารคน
+    'Marketing',        # สื่อสาร/โน้มน้าว
+    'Healthcare',       # ดูแล/บริการ
+    'Education',        # สอน/พัฒนาคน
+    'Creative Arts'     # ศิลปะ/อารมณ์ความรู้สึก
+]
+
+# my_custom_order = [
+#     'Tech',
+#     'Engineering',
+#     'Finance',
+#     'Law',
+#     'Healthcare',
+#     'Education',
+#     'Creative'
+# ]
+
+# บังคับให้ตาราง Mean และ Count เรียงแถว (index) และคอลัมน์ (columns) ตามลิสต์ที่เราตั้งไว้
+mean_matrix = mean_matrix.reindex(index=my_custom_order, columns=my_custom_order)
+count_matrix = count_matrix.reindex(index=my_custom_order, columns=my_custom_order)
+
+# ==========================================
+# 2. นำตัวเลขจาก 2 ตารางมาเย็บติดกันเป็นข้อความ (Custom Labels)
+# ==========================================
+custom_labels = []
+
+# วนลูปจับคู่ค่า Mean และ Count ทีละช่อง (ตอนนี้ข้อมูลเรียงตามใจเราแล้ว)
+for m, c in zip(mean_matrix.values.flatten(), count_matrix.values.flatten()):
+    if pd.isna(m) or pd.isna(c) or c == 0:
+        custom_labels.append("N/A")
+    else:
+        custom_labels.append(f"{m:.1f}%\n(n={int(c)})")
+
+labels_array = np.asarray(custom_labels).reshape(mean_matrix.shape)
+
+# ==========================================
+# 3. พล็อตกราฟ Heatmap
+# ==========================================
+plt.figure(figsize=(12, 10))
+
+sns.heatmap(mean_matrix,
+            annot=labels_array,
+            fmt='',
+            cmap='RdYlGn',
+            linewidths=1,
+            vmin=40, vmax=70,
+            cbar_kws={'label': '% Compatibility Rate'},
+            annot_kws={"size": 10})
+
+plt.title('Compatibility Rate (%) by Career\n(Custom Ordered)', fontsize=16, pad=15)
+plt.xlabel('Person B Career', fontsize=12)
+plt.ylabel('Person A Career', fontsize=12)
+
+plt.xticks(rotation=45, ha='right')
+plt.tight_layout()
+plt.show()
+```
+
+```python
+import numpy as np
+
+# ==========================================
+# 1. แปลงตาราง Heatmap (mean_matrix) ให้เป็นข้อมูลแบบยาว (Long Format)
+# ==========================================
+# unstack() จะจับคู่ career_a กับ career_b ทุกความเป็นไปได้ออกมาเป็นแถวๆ
+career_interaction = mean_matrix.unstack().reset_index()
+career_interaction.columns = ['career_field_b', 'career_field_a', 'historical_compat_rate']
+
+# ==========================================
+# 2. นำค่า % ไปเชื่อม (Merge) กลับเข้าสู่ df หลัก
+# ==========================================
+df = df.merge(career_interaction, on=['career_field_a', 'career_field_b'], how='left')
+
+# ==========================================
+# 3. จัดกลุ่ม Weight (Signal) ตามไอเดียของคุณ!
+# ==========================================
+# กำหนดเงื่อนไข (>= 55 และ <= 45)
+conditions = [
+    (df['historical_compat_rate'] >= 55.0),
+    (df['historical_compat_rate'] <= 43.0)
+]
+
+# กำหนดค่าน้ำหนัก (+1 คือดีมาก, -1 คือแย่มาก)
+choices = [1, -1]
+
+# ใช้ np.select เพื่อสร้างคอลัมน์ใหม่ (ถ้าไม่เข้าเงื่อนไขเลยให้เป็น 0)
+df['career_match_signal'] = np.select(conditions, choices, default=0)
+
+# ==========================================
+# 4. ลองปริ้นท์ดูผลลัพธ์ว่าแบ่งกลุ่มได้กี่คน
+# ==========================================
+print("=== สัดส่วนของคู่รักตาม Weight สายอาชีพ ===")
+print(df['career_match_signal'].value_counts(normalize=True).round(3) * 100)
+```
+
+```python
+career_interaction
+```
+
+```python
+career_lookup = career_interaction.set_index(['career_field_a', 'career_field_b'])['historical_compat_rate'].to_dict()
+joblib.dump(career_lookup, 'career_lookup.pkl')
+```
+
+```python
+# ==========================================
+# 1. สร้าง Pivot Table 2 เวอร์ชั่น (% และ จำนวน)
+# ==========================================
+# เวอร์ชั่น 1: หาค่าเฉลี่ย (%)
+mean_matrix = df.pivot_table(index='love_language_a',
+                             columns='love_language_b',
+                             values='compatible',
+                             aggfunc='mean') * 100
+
+# เวอร์ชั่น 2: นับจำนวนคู่ (count)
+count_matrix = df.pivot_table(index='love_language_a',
+                              columns='love_language_b',
+                              values='compatible',
+                              aggfunc='count')
+
+# ==========================================
+# 2. นำตัวเลขจาก 2 ตารางมาเย็บติดกันเป็นข้อความ (Custom Labels)
+# ==========================================
+custom_labels = []
+
+# วนลูปจับคู่ค่า Mean และ Count ทีละช่อง
+for m, c in zip(mean_matrix.values.flatten(), count_matrix.values.flatten()):
+    if pd.isna(m) or pd.isna(c) or c == 0:
+        custom_labels.append("N/A")  # ช่องไหนไม่มีข้อมูลให้ขึ้น N/A
+    else:
+        # ฟอร์แมตข้อความ เช่น 65.5%\n(n=120)
+        custom_labels.append(f"{m:.1f}%\n(n={int(c)})")
+
+# แปลงข้อมูลกลับไปเป็นตารางสี่เหลี่ยมตามรูปทรงเดิมของเมทริกซ์
+labels_array = np.asarray(custom_labels).reshape(mean_matrix.shape)
+
+# ==========================================
+# 3. พล็อตกราฟ Heatmap
+# ==========================================
+plt.figure(figsize=(12, 10)) # ขยายขนาดกราฟนิดหน่อยเพราะตัวหนังสือในกล่องจะเยอะขึ้น
+
+sns.heatmap(mean_matrix,
+            annot=labels_array,     # 🌟 ใส่ตัวหนังสือที่เรา custom เองลงไป
+            fmt='',                 # 🌟 สำคัญมาก! ต้องใส่ไว้เพื่อบอกให้ Seaborn พิมพ์ข้อความตรงๆ
+            cmap='RdYlGn',          # โทนสี (แดง-เหลือง-เขียว)
+            linewidths=1,           # เส้นขอบ
+            vmin=0, vmax=100,       # ล็อคสเกลสีให้อยู่ในกรอบ 0-100%
+            cbar_kws={'label': '% Compatibility Rate'},
+            annot_kws={"size": 10}) # ปรับขนาดตัวหนังสือในกล่องไม่ให้ใหญ่ล้น
+
+plt.title('Compatibility Rate (%) by Love Language\n(Showing % and Sample Size)', fontsize=16, pad=15)
+plt.xlabel('Person B Love Language', fontsize=12)
+plt.ylabel('Person A Love Language', fontsize=12)
+
+# หมุนแกน x ให้ตัวหนังสือไม่ทับกัน
+plt.xticks(rotation=45, ha='right')
+
+plt.tight_layout() # จัดระเบียบขอบไม่ให้ตกเฟรม
+plt.show()
+```
+
+```python
+df["same_love_langauage"] = df['love_language_a'] == df['love_language_b']
+```
+
+```python
+# ==========================================
+# 1. สร้าง Pivot Table 2 เวอร์ชั่น (% และ จำนวน)
+# ==========================================
+# เวอร์ชั่น 1: หาค่าเฉลี่ย (%)
+mean_matrix = df.pivot_table(index='location_a',
+                             columns='location_b',
+                             values='compatible',
+                             aggfunc='mean') * 100
+
+# เวอร์ชั่น 2: นับจำนวนคู่ (count)
+count_matrix = df.pivot_table(index='location_a',
+                              columns='location_b',
+                              values='compatible',
+                              aggfunc='count')
+
+# ==========================================
+# 2. นำตัวเลขจาก 2 ตารางมาเย็บติดกันเป็นข้อความ (Custom Labels)
+# ==========================================
+custom_labels = []
+
+# วนลูปจับคู่ค่า Mean และ Count ทีละช่อง
+for m, c in zip(mean_matrix.values.flatten(), count_matrix.values.flatten()):
+    if pd.isna(m) or pd.isna(c) or c == 0:
+        custom_labels.append("N/A")  # ช่องไหนไม่มีข้อมูลให้ขึ้น N/A
+    else:
+        # ฟอร์แมตข้อความ เช่น 65.5%\n(n=120)
+        custom_labels.append(f"{m:.1f}%\n(n={int(c)})")
+
+# แปลงข้อมูลกลับไปเป็นตารางสี่เหลี่ยมตามรูปทรงเดิมของเมทริกซ์
+labels_array = np.asarray(custom_labels).reshape(mean_matrix.shape)
+
+# ==========================================
+# 3. พล็อตกราฟ Heatmap
+# ==========================================
+plt.figure(figsize=(12, 10)) # ขยายขนาดกราฟนิดหน่อยเพราะตัวหนังสือในกล่องจะเยอะขึ้น
+
+sns.heatmap(mean_matrix,
+            annot=labels_array,     # 🌟 ใส่ตัวหนังสือที่เรา custom เองลงไป
+            fmt='',                 # 🌟 สำคัญมาก! ต้องใส่ไว้เพื่อบอกให้ Seaborn พิมพ์ข้อความตรงๆ
+            cmap='RdYlGn',          # โทนสี (แดง-เหลือง-เขียว)
+            linewidths=1,           # เส้นขอบ
+            vmin=0, vmax=100,       # ล็อคสเกลสีให้อยู่ในกรอบ 0-100%
+            cbar_kws={'label': '% Compatibility Rate'},
+            annot_kws={"size": 10}) # ปรับขนาดตัวหนังสือในกล่องไม่ให้ใหญ่ล้น
+
+plt.title('Compatibility Rate (%) by Location\n(Showing % and Sample Size)', fontsize=16, pad=15)
+plt.xlabel('Person B Location', fontsize=12)
+plt.ylabel('Person A Location', fontsize=12)
+
+# หมุนแกน x ให้ตัวหนังสือไม่ทับกัน
+plt.xticks(rotation=45, ha='right')
+
+plt.tight_layout() # จัดระเบียบขอบไม่ให้ตกเฟรม
+plt.show()
+```
+
+```python
+df["same_location"] = df['location_a'] == df['location_b']
+```
+
+```python
+# ==========================================
+# 1. สร้าง Pivot Table 2 เวอร์ชั่น (% และ จำนวน)
+# ==========================================
+# เวอร์ชั่น 1: หาค่าเฉลี่ย (%)
+mean_matrix = df.pivot_table(index='education_a',
+                             columns='education_b',
+                             values='compatible',
+                             aggfunc='mean') * 100
+
+# เวอร์ชั่น 2: นับจำนวนคู่ (count)
+count_matrix = df.pivot_table(index='education_a',
+                              columns='education_b',
+                              values='compatible',
+                              aggfunc='count')
+
+# ==========================================
+# 2. นำตัวเลขจาก 2 ตารางมาเย็บติดกันเป็นข้อความ (Custom Labels)
+# ==========================================
+custom_labels = []
+
+# วนลูปจับคู่ค่า Mean และ Count ทีละช่อง
+for m, c in zip(mean_matrix.values.flatten(), count_matrix.values.flatten()):
+    if pd.isna(m) or pd.isna(c) or c == 0:
+        custom_labels.append("N/A")  # ช่องไหนไม่มีข้อมูลให้ขึ้น N/A
+    else:
+        # ฟอร์แมตข้อความ เช่น 65.5%\n(n=120)
+        custom_labels.append(f"{m:.1f}%\n(n={int(c)})")
+
+# แปลงข้อมูลกลับไปเป็นตารางสี่เหลี่ยมตามรูปทรงเดิมของเมทริกซ์
+labels_array = np.asarray(custom_labels).reshape(mean_matrix.shape)
+
+# ==========================================
+# 3. พล็อตกราฟ Heatmap
+# ==========================================
+plt.figure(figsize=(12, 10)) # ขยายขนาดกราฟนิดหน่อยเพราะตัวหนังสือในกล่องจะเยอะขึ้น
+
+sns.heatmap(mean_matrix,
+            annot=labels_array,     # 🌟 ใส่ตัวหนังสือที่เรา custom เองลงไป
+            fmt='',                 # 🌟 สำคัญมาก! ต้องใส่ไว้เพื่อบอกให้ Seaborn พิมพ์ข้อความตรงๆ
+            cmap='RdYlGn',          # โทนสี (แดง-เหลือง-เขียว)
+            linewidths=1,           # เส้นขอบ
+            vmin=0, vmax=100,       # ล็อคสเกลสีให้อยู่ในกรอบ 0-100%
+            cbar_kws={'label': '% Compatibility Rate'},
+            annot_kws={"size": 10}) # ปรับขนาดตัวหนังสือในกล่องไม่ให้ใหญ่ล้น
+
+plt.title('Compatibility Rate (%) by Education\n(Showing % and Sample Size)', fontsize=16, pad=15)
+plt.xlabel('Person B Education', fontsize=12)
+plt.ylabel('Person A Education', fontsize=12)
+
+# หมุนแกน x ให้ตัวหนังสือไม่ทับกัน
+plt.xticks(rotation=45, ha='right')
+
+plt.tight_layout() # จัดระเบียบขอบไม่ให้ตกเฟรม
+plt.show()
+```
+
+```python
+df['age_group_a'] = pd.qcut(df['age_a'], q=4, labels=False, duplicates='drop') + 1
+df['age_group_b'] = pd.qcut(df['age_b'], q=4, labels=False, duplicates='drop') + 1
+
+# 3. ลองปริ้นท์พิสูจน์ดูว่า "จำนวนคน" ในแต่ละกลุ่มของ A เท่ากันจริงไหม!
+print("=== จำนวนคนในแต่ละกลุ่มอายุของ Person A ===")
+print(df['age_group_a'].value_counts().sort_index())
+```
+
+```python
+# 1. สร้างตาราง Matrix หาค่าเฉลี่ยของ compatible สำหรับสีที่ชอบ
+color_matrix = df.pivot_table(index='age_group_a',
+                              columns='age_group_b',
+                              values='compatible',
+                              aggfunc='mean') * 100
+
+# 2. พล็อตกราฟ Heatmap
+plt.figure(figsize=(10, 8))
+sns.heatmap(color_matrix,
+            annot=True,         # แสดงตัวเลข
+            fmt='.1f',          # ทศนิยม 1 ตำแหน่ง
+            cmap='RdYlGn',      # โทนสี (แดง-เหลือง-เขียว)
+            linewidths=1,       # เส้นขอบ
+            cbar_kws={'label': '% Compatibility Rate'})
+
+plt.title('Compatibility Rate (%) by age group', fontsize=16, pad=15)
+plt.xlabel('Person B age group', fontsize=12)
+plt.ylabel('Person A age group', fontsize=12)
+
+# หมุนแกน x ให้ตัวหนังสือไม่ทับกัน
+plt.xticks(rotation=45, ha='right')
+plt.show()
+```
+
+```python
+# ดูจำนวนคู่ และ % การเข้ากันได้ ของแต่ละกลุ่มอายุ
+age_group_stats = df.groupby('age_group_a')['compatible'].agg(['count', 'mean'])
+
+# เปลี่ยน mean ให้เป็นเปอร์เซ็นต์เพื่อให้อ่านง่าย
+age_group_stats['mean'] = (age_group_stats['mean'] * 100).round(2)
+age_group_stats.rename(columns={'count': 'จำนวนคน (คู่)', 'mean': '% เข้ากันได้'}, inplace=True)
+
+print(age_group_stats)
+```
+
+```python
+age_group_stats = df.groupby('age_group_b')['compatible'].agg(['count', 'mean'])
+
+# เปลี่ยน mean ให้เป็นเปอร์เซ็นต์เพื่อให้อ่านง่าย
+age_group_stats['mean'] = (age_group_stats['mean'] * 100).round(2)
+age_group_stats.rename(columns={'count': 'จำนวนคน (คู่)', 'mean': '% เข้ากันได้'}, inplace=True)
+
+print(age_group_stats)
+```
+
+```python
+traits_a = ['openness_a', 'conscientiousness_a', 'extraversion_a', 'agreeableness_a', 'spontaneity_a',
+          "career_ambition_a", "chronotype_a", "emotional_expressiveness_a"]
+
+plt.figure(figsize=(15, 20))
+
+for i, trait in enumerate(traits_a, 1):
+    plt.subplot(5, 3, i) # สร้างกรอบรูปย่อย 2 แถว 3 คอลัมน์
+
+    # พล็อตกราฟภูเขาซ้อนทับกันระหว่างกลุ่ม 0 และ 1
+    sns.kdeplot(data=df, x=trait, hue='compatible', fill=True, palette=['indianred', 'mediumseagreen'], common_norm=False)
+
+    plt.title(f'Distribution of {trait}')
+    plt.xlabel('Score')
+    plt.ylabel('Density')
+
+plt.tight_layout()
+plt.show()
+```
+
+```python
+df.columns
+```
+
+```python
+traits_b = ['openness_b', 'conscientiousness_b', 'extraversion_b', 'agreeableness_b', 'spontaneity_b',
+          "career_ambition_b", "chronotype_b", "emotional_expressiveness_b"]
+
+plt.figure(figsize=(15, 20))
+
+for i, trait in enumerate(traits_b, 1):
+    plt.subplot(5, 3, i) # สร้างกรอบรูปย่อย 2 แถว 3 คอลัมน์
+
+    # พล็อตกราฟภูเขาซ้อนทับกันระหว่างกลุ่ม 0 และ 1
+    sns.kdeplot(data=df, x=trait, hue='compatible', fill=True, palette=['indianred', 'mediumseagreen'], common_norm=False)
+
+    plt.title(f'Distribution of {trait}')
+    plt.xlabel('Score')
+    plt.ylabel('Density')
+
+plt.tight_layout()
+plt.show()
+```
+
+```python
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# 1. สมมติว่า A และ B อยู่ location เดียวกัน (เอาเฉพาะคู่ที่อยู่โซนเดียวกัน)
+df_same_loc = df[df['location_a'] == df['location_b']].copy()
+
+# 2. สร้างตัวแปร same_education
+df_same_loc['same_education'] = (df_same_loc['education_a'] == df_same_loc['education_b']).astype(int)
+
+# ==========================================
+# 🌟 ส่วนที่เพิ่มมาใหม่: สร้างตารางสรุปเพื่อหา % และ จำนวน (count)
+# ==========================================
+summary_df = df_same_loc.groupby(['location_a', 'same_education'])['compatible'].agg(
+    mean='mean',
+    count='count'
+).reset_index()
+
+# 3. พล็อตกราฟเปรียบเทียบทุก Location
+plt.figure(figsize=(10, 6))
+
+# กำหนดลำดับของแกน X (Location) และสี (Same Education) เพื่อให้ตอนแปะตัวเลขไม่สลับกัน
+loc_order = summary_df['location_a'].dropna().unique()
+edu_order = [0, 1] # 0 = Different, 1 = Same
+
+ax = sns.barplot(data=summary_df, x='location_a', y='mean', hue='same_education',
+                 order=loc_order, hue_order=edu_order,
+                 palette=['indianred', 'mediumseagreen'])
+
+plt.title("Impact of Same Education on Compatibility (By Location)", fontsize=16, pad=20)
+plt.xlabel("Location", fontsize=12)
+plt.ylabel("Compatibility Rate", fontsize=12)
+
+# แก้ชื่อแกน Y ให้เป็นเปอร์เซ็นต์
+vals = ax.get_yticks()
+ax.set_yticklabels(['{:,.0%}'.format(x) for x in vals])
+
+# เปลี่ยนชื่อ Legend ให้ออกมาอยู่ด้านนอกกราฟ (จะได้ไม่ทับตัวเลข)
+h, l = ax.get_legend_handles_labels()
+ax.legend(h, ['Different Education', 'Same Education'], title='Education Match',
+          bbox_to_anchor=(1.05, 1), loc='upper left')
+
+# ==========================================
+# 🌟 ส่วนที่เพิ่มมาใหม่: วนลูปแปะตัวเลข n=... ลงบนกราฟ
+# ==========================================
+for i, container in enumerate(ax.containers):
+    edu_val = edu_order[i] # แท่งสีนี้คือ Different (0) หรือ Same (1)
+
+    for j, bar in enumerate(container):
+        loc_name = loc_order[j] # แท่งนี้คือ Location อะไร (Urban, Suburban, Rural)
+
+        # ค้นหาข้อมูลจำนวนคนจากตาราง summary_df
+        match = summary_df[(summary_df['location_a'] == loc_name) & (summary_df['same_education'] == edu_val)]
+
+        if not match.empty and match['count'].values[0] > 0:
+            count = int(match['count'].values[0])
+            height = bar.get_height()
+
+            # แปะข้อความบนแท่ง
+            ax.annotate(f'n={count}',
+                        xy=(bar.get_x() + bar.get_width() / 2, height),
+                        xytext=(0, 3),  # ขยับตัวหนังสือขึ้น 3 points
+                        textcoords="offset points",
+                        ha='center', va='bottom', fontsize=10, color='dimgrey', fontweight='bold')
+
+plt.tight_layout() # จัดระเบียบขอบกราฟไม่ให้ Legend ตกขอบ
+plt.show()
+```
+
+```python
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# ==========================================
+# 1. เรียงลำดับการศึกษาให้เป็นตัวเลข
+# ==========================================
+
+edu_mapping = {
+    'High School': 1,
+    'Bachelor': 2,
+    'Master': 3,
+    'PhD': 4
+}
+
+df['edu_num_a'] = df['education_a'].map(edu_mapping)
+df['edu_num_b'] = df['education_b'].map(edu_mapping)
+
+# ==========================================
+# 2. คำนวณ "ความห่าง" ของระดับการศึกษา
+# ==========================================
+df['edu_diff'] = abs(df['edu_num_a'] - df['edu_num_b'])
+
+# ==========================================
+# 3. เตรียมข้อมูลและพล็อตกราฟ (พร้อมใส่จำนวน n)
+# ==========================================
+df_same_loc = df[df['location_a'] == df['location_b']].copy()
+
+# สร้างตารางสรุปเพื่อหาทั้ง "ค่าเฉลี่ย (%)" และ "จำนวนคู่ (count)"
+summary_df = df_same_loc.groupby(['edu_diff', 'location_a'])['compatible'].agg(
+    mean='mean',
+    count='count'
+).reset_index()
+
+plt.figure(figsize=(12, 7)) # ขยายขนาดกราฟนิดหน่อยให้มีพื้นที่วางข้อความ
+
+# ดึงลำดับของ Location เพื่อให้สีและการวนลูปตรงกัน
+loc_order = df_same_loc['location_a'].dropna().unique()
+edu_levels = sorted(summary_df['edu_diff'].unique())
+
+# พล็อตกราฟ
+ax = sns.barplot(data=summary_df, x='edu_diff', y='mean',
+                 hue='location_a', hue_order=loc_order, palette='Set2')
+
+plt.title("Impact of Education Gap on Compatibility (With Sample Size)", fontsize=16, pad=20)
+plt.xlabel("Education Gap (0 = same, 1 = 1 lv diff, 2 = 2 lv diff)", fontsize=12)
+plt.ylabel("Compatibility Rate", fontsize=12)
+
+# เปลี่ยนแกน Y เป็น %
+vals = ax.get_yticks()
+ax.set_yticklabels(['{:,.0%}'.format(x) for x in vals])
+plt.legend(title='Location', bbox_to_anchor=(1.05, 1), loc='upper left')
+
+# ==========================================
+# 4. วนลูปเพื่อเขียนข้อความ "n=..." ลงบนกราฟ
+# ==========================================
+for i, container in enumerate(ax.containers):
+    loc_name = loc_order[i] # รู้ว่าแท่งสีนี้คือ Location อะไร
+
+    for j, bar in enumerate(container):
+        edu_val = edu_levels[j] # รู้ว่าแท่งนี้คือระยะห่างเท่าไหร่
+
+        # ค้นหาข้อมูลจากตาราง summary_df
+        match = summary_df[(summary_df['edu_diff'] == edu_val) & (summary_df['location_a'] == loc_name)]
+
+        # ถ้ามีข้อมูลและจำนวน count > 0 ให้เขียนข้อความ
+        if not match.empty and match['count'].values[0] > 0:
+            count = int(match['count'].values[0])
+            height = bar.get_height()
+
+            # ใส่ข้อความบอกจำนวน n (สีเทาเข้ม) ไว้บนแท่งกราฟ
+            ax.annotate(f'n={count}',
+                        xy=(bar.get_x() + bar.get_width() / 2, height),
+                        xytext=(0, 3),  # ขยับข้อความขึ้น 3 points
+                        textcoords="offset points",
+                        ha='center', va='bottom', fontsize=10, color='dimgrey', fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+```
+
+```python
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# ==========================================
+# 1. ตรวจสอบว่ามีคอลัมน์ diff_age_group แล้ว (คำนวณความห่างของอายุ)
+# ==========================================
+# สมมติว่ามีการสร้าง age_group_a และ age_group_b ไว้แล้วก่อนหน้านี้
+df['diff_age_group'] = abs(df['age_group_a'] - df['age_group_b'])
+
+# ==========================================
+# 2. เตรียมข้อมูลและสร้างตารางสรุป
+# ==========================================
+# สร้างตารางสรุปเพื่อหาทั้ง "ค่าเฉลี่ย (%)" และ "จำนวนคู่ (count)"
+# รอบนี้เราจะดูความต่างของอายุ (diff_age_group) โดยแยกสีตามระดับการศึกษาของ Person A (education_a)
+summary_df = df.groupby(['diff_age_group', 'education_a'])['compatible'].agg(
+    mean='mean',
+    count='count'
+).reset_index()
+
+# ==========================================
+# 3. พล็อตกราฟ (พร้อมใส่จำนวน n)
+# ==========================================
+plt.figure(figsize=(12, 7))
+
+# ดึงลำดับของระดับการศึกษา (education_a) เพื่อให้สีและการวนลูปตรงกัน
+edu_order = summary_df['education_a'].dropna().unique()
+age_diff_levels = sorted(summary_df['diff_age_group'].unique())
+
+# พล็อตกราฟแท่ง
+ax = sns.barplot(data=summary_df, x='diff_age_group', y='mean',
+                 hue='education_a', hue_order=edu_order, palette='Set2')
+
+plt.title("Impact of Age Gap on Compatibility (Grouped by Education A)", fontsize=16, pad=20)
+plt.xlabel("Age Group Difference (0 = Same Age Group)", fontsize=12)
+plt.ylabel("Compatibility Rate", fontsize=12)
+
+# เปลี่ยนแกน Y เป็น %
+vals = ax.get_yticks()
+ax.set_yticklabels(['{:,.0%}'.format(x) for x in vals])
+
+# เปลี่ยนชื่อ Legend ให้ถูกความหมาย
+plt.legend(title='Education Level (Person A)', bbox_to_anchor=(1.05, 1), loc='upper left')
+
+# ==========================================
+# 4. วนลูปเพื่อเขียนข้อความ "n=..." ลงบนกราฟ
+# ==========================================
+for i, container in enumerate(ax.containers):
+    edu_name = edu_order[i] # รู้ว่าแท่งสีนี้คือระดับการศึกษาอะไร
+
+    for j, bar in enumerate(container):
+        diff_val = age_diff_levels[j] # รู้ว่าแท่งนี้คือระยะห่างอายุเท่าไหร่
+
+        # ค้นหาข้อมูลจากตาราง summary_df ให้ตรงเป๊ะทั้งระยะห่างอายุและการศึกษา
+        match = summary_df[(summary_df['diff_age_group'] == diff_val) & (summary_df['education_a'] == edu_name)]
+
+        # ถ้ามีข้อมูลและจำนวน count > 0 ให้เขียนข้อความ
+        if not match.empty and match['count'].values[0] > 0:
+            count = int(match['count'].values[0])
+            height = bar.get_height()
+
+            # ใส่ข้อความบอกจำนวน n (สีเทาเข้ม) ไว้บนแท่งกราฟ
+            ax.annotate(f'n={count}',
+                        xy=(bar.get_x() + bar.get_width() / 2, height),
+                        xytext=(0, 3),
+                        textcoords="offset points",
+                        ha='center', va='bottom', fontsize=10, color='dimgrey', fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+```
+
+```python
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+import numpy as np
+
+# เช็คขนาดข้อมูลนิดนึงว่า Data ไม่ได้เบิ้ลจนผิดปกติใช่ไหม (ควรอยู่หลักหมื่นแถว)
+print(f"จำนวนข้อมูลทั้งหมดก่อนรันกราฟ: {df.shape[0]} คู่")
+
+# ==========================================
+# 1. สร้าง 4 ฟีเจอร์ใหม่ (Feature Engineering)
+# ==========================================
+# 1.1 ไลฟ์สไตล์เวลา
+df['same_chronotype'] = (df['chronotype_a'] == df['chronotype_b']).astype(int)
+
+# 🌟 1.2 ความเจ้าระเบียบ (เติม .round(0) เพื่อปัดเศษทศนิยมทิ้ง กราฟจะได้ไม่ค้าง!)
+df['diff_conscientiousness'] = abs(df['conscientiousness_a'] - df['conscientiousness_b']).round(0)
+
+# 🌟 1.3 การเข้าสังคม Introvert/Extrovert (เติม .round(0) เหมือนกัน)
+df['diff_extraversion'] = abs(df['extraversion_a'] - df['extraversion_b']).round(0)
+
+# 1.4 อายุห่างกันกี่ปี
+df['diff_age'] = abs(df['age_a'] - df['age_b'])
+conditions = [
+    (df['diff_age'] <= 2),
+    (df['diff_age'] > 2) & (df['diff_age'] <= 5),
+    (df['diff_age'] > 5)
+]
+choices = ['0-2 Years', '3-5 Years', '6+ Years']
+df['diff_age_grouped'] = np.select(conditions, choices, default='Unknown')
+
+# ==========================================
+# 2. ฟังก์ชันพล็อตกราฟ (เหมือนเดิมเป๊ะ)
+# ==========================================
+def plot_compatibility_feature(feature_col, title_name, order=None):
+    df_clean = df.dropna(subset=[feature_col]).copy()
+    summary = df_clean.groupby(feature_col)['compatible'].agg(mean='mean', count='count').reset_index()
+
+    plt.figure(figsize=(8, 5))
+    ax = sns.barplot(data=summary, x=feature_col, y='mean', order=order, palette='viridis')
+
+    plt.title(f"Impact of {title_name} on Compatibility", fontsize=14, pad=15)
+    plt.xlabel(title_name, fontsize=12)
+    plt.ylabel("Compatibility Rate", fontsize=12)
+
+    vals = ax.get_yticks()
+    ax.set_yticklabels(['{:,.0%}'.format(x) for x in vals])
+    ax.set_ylim(0, 1)
+
+    for i, bar in enumerate(ax.patches):
+        # 🌟 เช็คก่อนว่าแท่งนี้มีค่าความสูงไหม (กัน Error กรณีบางแท่งไม่มีข้อมูล)
+        if pd.isna(bar.get_height()) or bar.get_height() == 0:
+            continue
+
+        count = int(summary['count'].iloc[i]) if order is None else int(summary[summary[feature_col] == order[i]]['count'].values[0])
+        height = bar.get_height()
+        ax.annotate(f'n={count}',
+                    xy=(bar.get_x() + bar.get_width() / 2, height),
+                    xytext=(0, 3),
+                    textcoords="offset points",
+                    ha='center', va='bottom', fontsize=10, color='dimgrey', fontweight='bold')
+    plt.tight_layout()
+    plt.show()
+
+# ==========================================
+# 3. สั่งพล็อตกราฟ
+# ==========================================
+plot_compatibility_feature('same_chronotype', 'Chronotype Match')
+plot_compatibility_feature('diff_conscientiousness', 'Difference in Conscientiousness')
+plot_compatibility_feature('diff_extraversion', 'Difference in Extraversion')
+plot_compatibility_feature('diff_age_grouped', 'Age Gap', order=['0-2 Years', '3-5 Years', '6+ Years'])
+```
+
+```python
+interaction_scores = []
+
+# สแกนจับคู่ 8x8 = 64 คู่
+for ta in traits_a:
+    for tb in traits_b:
+        df_temp = df.copy()
+        try:
+            # แบ่งระดับ
+            df_temp['A_level'] = pd.qcut(df_temp[ta], q=3, labels=['Low', 'Medium', 'High'], duplicates='drop')
+            df_temp['B_level'] = pd.qcut(df_temp[tb], q=3, labels=['Low', 'Medium', 'High'], duplicates='drop')
+
+            # คำนวณ Matrix
+            matrix = df_temp.pivot_table(index='A_level', columns='B_level', values='compatible', aggfunc='mean') * 100
+
+            # หาช่องที่เข้ากันได้สูงสุด และ ต่ำสุด ในตาราง 3x3 นั้น
+            max_val = matrix.values.max()
+            min_val = matrix.values.min()
+
+            # คำนวณส่วนต่าง (ถ้าส่วนต่างเยอะ แปลว่าคอมโบนี้น่าสนใจ!)
+            diff = max_val - min_val
+            interaction_scores.append({'Trait_A': ta, 'Trait_B': tb, 'Max_Diff_%': diff})
+        except:
+            # ข้ามไปถ้าคอลัมน์ไหนแบ่ง qcut ไม่ได้
+            pass
+
+# แสดงผล Top 10 คู่ที่ส่วนต่างเยอะที่สุด (คอมโบลับ!)
+df_scores = pd.DataFrame(interaction_scores).sort_values(by='Max_Diff_%', ascending=False)
+print("=== Top 10 คู่บุคลิกภาพที่ส่งผลต่อความรักมากที่สุด ===")
+print(df_scores.head(10).round(2).to_string(index=False))
+```
+
+```python
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.tree import export_text
+
+# 1. เอาเฉพาะคอลัมน์ที่เป็นคะแนนบุคลิกภาพทั้งหมดโยนเข้าไป
+traits_cols = ['extraversion_a', 'openness_a', 'conscientiousness_a', 'spontaneity_a', 'agreeableness_a',
+               'extraversion_b', 'openness_b', 'conscientiousness_b', 'spontaneity_b', 'agreeableness_b']
+
+X = df[traits_cols].fillna(df[traits_cols].median()) # กันเหนียวเผื่อมี NaN
+y = df['compatible']
+
+# 2. สร้างโมเดลแบบ "ตื้นๆ" (เอาแค่ 3 ชั้น เพื่อให้เราอ่านกฎง่ายๆ)
+tree = DecisionTreeClassifier(max_depth=3, random_state=42)
+tree.fit(X, y)
+
+# 3. ให้โมเดลปริ้นท์กฎออกมาเป็นข้อความ!
+tree_rules = export_text(tree, feature_names=traits_cols)
+print("=== กฎการจับคู่ที่ AI ค้นพบ (เรียงตามลำดับความสำคัญ) ===")
+print(tree_rules)
+```
+
+```python
+df['diff_emotional'] = abs(df['emotional_expressiveness_a'] - df['emotional_expressiveness_b'])
+
+# 2. สร้างคอลัมน์ "ความต่างของความทะเยอทะยาน"
+df['diff_ambition'] = abs(df['career_ambition_a'] - df['career_ambition_b'])
+
+# 3. สร้างคอลัมน์ "ความต่างของความปุบปับ"
+df['diff_spontaneity'] = abs(df['spontaneity_a'] - df['spontaneity_b'])
+
+# ลองดูสิว่าคนที่ "มีความต่างน้อยๆ (นิสัยคล้ายกัน)" จะเข้ากันได้ดีจริงไหม?
+print("=== ลองดูความต่างของการแสดงออกทางอารมณ์ เทียบกับ Compatible ===")
+print(df.groupby('compatible')['diff_emotional'].describe())
+```
+
+```python
+print(df.groupby('compatible')['diff_emotional'].describe())
+```
+
+```python
+print(df.groupby('compatible')['diff_ambition'].describe())
+```
+
+```python
+print(df.groupby('compatible')['diff_spontaneity'].describe())
+```
+
+```python
+# df['same_location'] = df['location_a'] == df['location_b']
+# df = df.drop(["location_a", "location_b"], axis=1)
+```
+
+```python
+df["diff_age_grouped"].value_counts()
+```
+
+```python
+mapping = {"0-2 Years":1, "3-5 Years":2, "6+ Years":3}
+df["diff_age_grouped"] = df["diff_age_grouped"].map(mapping)
+```
+
+```python
+df
+```
+
+```python
+categorical_cols = df.select_dtypes(include=['object']).columns
+for col in categorical_cols:
+    # dropna=False จะทำให้เราเห็นด้วยว่ามีค่า NaN (ค่าว่าง) อยู่กี่ตัว
+    print(df[col].value_counts(dropna=False))
+    print("-" * 30 + "\n")
+```
+
+```python
+# 1. แปลง Education เป็นตัวเลขตามลำดับชั้น (ทำทั้ง A และ B)
+edu_mapping = {'High School': 1, 'Diploma': 2, 'Bachelor': 3, 'Master': 4, 'Phd': 5}
+df['education_a'] = df['education_a'].map(edu_mapping)
+df['education_b'] = df['education_b'].map(edu_mapping)
+
+# 2. แปลงหมวดหมู่ที่เหลือด้วย One-Hot Encoding (แตกเป็นคอลัมน์ย่อยๆ ที่มีค่า 0 กับ 1)
+cols_to_get_dummies = ['location_a',
+                        'location_b']
+
+df = pd.get_dummies(df, columns=cols_to_get_dummies, drop_first=True)
+
+# แปลงผลลัพธ์จาก True/False เป็น 1/0 (เพื่อให้โมเดลบางตัวทำงานง่ายขึ้น)
+df = df.astype({col: int for col in df.select_dtypes(include=bool).columns})
+```
+
+```python
+df["diff_education"] = abs(df["education_a"] - df["education_b"]) <= 1
+df = df.drop(["education_a", "education_b"], axis=1)
+```
+
+```python
+df = df.astype({col: int for col in df.select_dtypes(include=bool).columns})
+df
+```
+
+```python
+df.columns
+```
+
+```python
+df = df.drop(['openness_b', 'conscientiousness_b', 'extraversion_b', 'agreeableness_b', 'spontaneity_b',
+              "career_ambition_b", "chronotype_b", "emotional_expressiveness_b",
+              'openness_a', 'conscientiousness_a', 'extraversion_a', 'agreeableness_a', 'spontaneity_a',
+              "career_ambition_a", "chronotype_a", "emotional_expressiveness_a",
+              "favorite_color_a", "favorite_color_b", "love_language_a", "love_language_b", "age_a", "age_b"], axis=1)
+```
+
+```python
+categorical_cols = df.select_dtypes(include=['object']).columns
+for col in categorical_cols:
+    # dropna=False จะทำให้เราเห็นด้วยว่ามีค่า NaN (ค่าว่าง) อยู่กี่ตัว
+    print(df[col].value_counts(dropna=False))
+    print("-" * 30 + "\n")
+```
+
+```python
+from sklearn.ensemble import RandomForestClassifier
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Prepare data
+X = df.drop(columns=['compatible', 'pair_id']).copy() # Create a copy to avoid SettingWithCopyWarning
+y = df['compatible']
+
+# Identify categorical columns that are not already numerical (e.g., from one-hot encoding)
+categorical_cols_to_encode = X.select_dtypes(include=['object']).columns
+
+# Apply one-hot encoding to the remaining categorical columns
+X = pd.get_dummies(X, columns=categorical_cols_to_encode, drop_first=True)
+
+# Ensure all columns in X are numeric by filling any remaining NaN values
+X = X.fillna(X.median())
+
+# Create and train the model
+rf = RandomForestClassifier(n_estimators=100, random_state=42)
+rf.fit(X, y)
+
+# Extract and plot Top 10 feature importances
+importances = pd.Series(rf.feature_importances_, index=X.columns)
+importances.nlargest(10).plot(kind='barh', color='steelblue', figsize=(8, 6)).invert_yaxis()
+
+plt.title('Top 10 Most Important Features (Random Forest)')
+plt.show()
+```
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+
+# 1. ดึงเฉพาะความสัมพันธ์ที่มีต่อ 'compatible' แล้วเรียงลำดับ (ลบตัวเองออก)
+# Select only numeric columns before calculating correlation
+corr_with_target = df.select_dtypes(include=np.number).corr()['compatible'].drop(['compatible', 'pair_id'], errors='ignore').sort_values()
+
+# 2. พล็อตกราฟแท่งแนวนอน (Barh)
+plt.figure(figsize=(10, 12)) # ปรับความสูงตามจำนวนคอลัมน์
+# ให้สีเขียวคือสัมพันธ์ทางบวก สีแดงคือสัมพันธ์ทางลบ
+colors = np.where(corr_with_target > 0, 'mediumseagreen', 'indianred')
+
+corr_with_target.plot(kind='barh', color=colors)
+plt.title('Feature Correlation with "Compatible"', fontsize=16)
+plt.xlabel('Correlation Coefficient')
+plt.grid(axis='x', linestyle='--', alpha=0.7)
+plt.show()
+```
+
+```python
+df = df.drop(["edu_diff"], axis=1)
+```
+
+```python
+df.columns
+```
+
+```python
+categorical_cols = df.select_dtypes(include=['object']).columns
+for col in categorical_cols:
+    # dropna=False จะทำให้เราเห็นด้วยว่ามีค่า NaN (ค่าว่าง) อยู่กี่ตัว
+    print(df[col].value_counts(dropna=False))
+    print("-" * 30 + "\n")
+```
+
+```python
+df = df[["pair_id", "compatible", "career_match_signal", "same_love_langauage", "same_location", "diff_emotional", "diff_ambition", "diff_spontaneity", "diff_conscientiousness", "diff_extraversion"]]
+```
+
+```python
+df
+```
+
+```python
+
+# 1. ดึงเฉพาะความสัมพันธ์ที่มีต่อ 'compatible' แล้วเรียงลำดับ (ลบตัวเองออก)
+corr_with_target = df.corr()['compatible'].drop(['compatible', 'pair_id']).sort_values()
+
+# 2. พล็อตกราฟแท่งแนวนอน (Barh)
+plt.figure(figsize=(10, 12)) # ปรับความสูงตามจำนวนคอลัมน์
+# ให้สีเขียวคือสัมพันธ์ทางบวก สีแดงคือสัมพันธ์ทางลบ
+colors = np.where(corr_with_target > 0, 'mediumseagreen', 'indianred')
+
+corr_with_target.plot(kind='barh', color=colors)
+plt.title('Feature Correlation with "Compatible"', fontsize=16)
+plt.xlabel('Correlation Coefficient')
+plt.grid(axis='x', linestyle='--', alpha=0.7)
+plt.show()
+```
+
+```python
+df.to_csv("cupid_before_train", index=False)
+```
+
+# Modeling
+
+```python
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# นำเข้าไลบรารีสำหรับ Machine Learning
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+
+# ---------------------------------------------------------
+# 1. แยก Features (ตัวแปรต้น) และ Target (ตัวแปรตาม)
+# ---------------------------------------------------------
+# เอา pair_id ออก (เพราะเป็นแค่รหัส) และเอา compatible ออก (เพราะเป็นสิ่งที่เราจะทาย)
+X = df.drop(columns=['pair_id', 'compatible'], errors='ignore')
+y = df['compatible']
+
+# ---------------------------------------------------------
+# 2. แบ่งข้อมูลเป็นชุดสอน (Train) และชุดทดสอบ (Test)
+# ---------------------------------------------------------
+# แบ่งข้อมูลให้โมเดลเรียน 80% และเก็บไว้ทดสอบความแม่นยำ 20%
+# ใช้ stratify=y เพื่อให้แน่ใจว่าสัดส่วนคนเข้ากันได้/ไม่ได้ กระจายเท่าๆ กันทั้งสองชุด
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+
+print(f"จำนวนข้อมูลสำหรับ Train: {len(X_train)} แถว")
+print(f"จำนวนข้อมูลสำหรับ Test: {len(X_test)} แถว\n")
+
+# ---------------------------------------------------------
+# 3. สร้างและเทรน (Train) โมเดล Random Forest
+# ---------------------------------------------------------
+print("กำลังเทรนโมเดล... (อาจใช้เวลาสักครู่)")
+rf_model = RandomForestClassifier(n_estimators=100, max_depth=10, random_state=42, n_jobs=-1)
+rf_model.fit(X_train, y_train)
+print("เทรนโมเดลเสร็จสิ้น!\n")
+
+# ---------------------------------------------------------
+# 4. ทดสอบความแม่นยำ (Evaluation)
+# ---------------------------------------------------------
+# ให้โมเดลลองทำนายข้อมูลข้อสอบ (X_test)
+y_pred = rf_model.predict(X_test)  # Predict on the test set
+
+# ตรวจคำตอบเทียบกับเฉลย (y_test)
+print("=== สรุปผลความแม่นยำของโมเดล ===")
+print(f"Accuracy (ความแม่นยำรวม): {accuracy_score(y_test, y_pred) * 100:.2f}%\n") # Evaluate using y_test and y_pred
+
+print("Classification Report (รายงานผลแบบละเอียด):")
+print(classification_report(y_test, y_pred)) # Evaluate using y_test and y_pred
+
+# ---------------------------------------------------------
+# 5. พล็อต Confusion Matrix (ดูว่าโมเดลทายผิดตรงไหนบ้าง)
+# ---------------------------------------------------------
+plt.figure(figsize=(6, 4))
+cm = confusion_matrix(y_test, y_pred) # Use y_test and y_pred for confusion matrix
+sns.heatmap(cm, annot=True, fmt='d', cmap='Blues',
+            xticklabels=['Not Compatible (0)', 'Compatible (1)'],
+            yticklabels=['Not Compatible (0)', 'Compatible (1)'])
+plt.title('Confusion Matrix')
+plt.ylabel('Actual (ความจริง)')
+plt.xlabel('Predicted (สิ่งที่โมเดลทาย)')
+plt.show()
+```
+
+```python
+# ---------------------------------------------------------
+# 4. ทดสอบความแม่นยำ (Evaluation - เช็คทั้ง Train และ Test)
+# ---------------------------------------------------------
+# ให้โมเดลลองทำนายข้อมูลชุดเรียน (Train) และชุดข้อสอบ (Test)
+y_pred_train = rf_model.predict(X_train)  # 🌟 เพิ่ม: ให้ทำนายข้อสอบเก่าที่เคยเรียนไปแล้ว
+y_pred_test = rf_model.predict(X_test)    # ของเดิม: ทำนายข้อสอบใหม่
+
+# ตรวจคำตอบเทียบกับเฉลย
+print("=== สรุปผลความแม่นยำของโมเดล ===")
+print(f"Train Accuracy (ความแม่นยำตอนเรียน): {accuracy_score(y_train, y_pred_train) * 100:.2f}%") # 🌟 เพิ่มบรรทัดนี้
+print(f"Test Accuracy (ความแม่นยำตอนสอบจริง): {accuracy_score(y_test, y_pred_test) * 100:.2f}%\n")
+
+print("Classification Report (รายงานผลแบบละเอียดเฉพาะ Test Set):")
+print(classification_report(y_test, y_pred_test))
+```
+
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from xgboost import XGBClassifier, plot_importance
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+
+# ==========================================
+# 1. สร้างและเทรนโมเดล XGBoost
+# ==========================================
+print("🚀 กำลังเทรนโมเดล XGBoost...")
+
+# ตั้งค่า Hyperparameters เบื้องต้น (สามารถปรับจูนทีหลังได้)
+xgb_model = XGBClassifier(
+    n_estimators=100,      # จำนวนต้นไม้ที่จะสร้าง
+    max_depth=6,           # ความลึกของต้นไม้ (ลึกไปจะ Overfit)
+    learning_rate=0.1,     # ค่อยๆ เรียนรู้ทีละนิด
+    eval_metric='logloss', # ตัววัดผลตอนเทรน
+    random_state=42
+)
+
+# เทรนโมเดล (สมมติว่าคุณมี X_train, y_train ที่คลีนแล้ว)
+xgb_model.fit(X_train, y_train)
+print("✅ เทรนโมเดลเสร็จสิ้น!\n")
+
+# ==========================================
+# 2. ประเมินผลความแม่นยำ (Evaluation)
+# ==========================================
+y_pred_xgb = xgb_model.predict(X_test)
+
+print("=== สรุปผลความแม่นยำ (XGBoost) ===")
+print(f"Accuracy (ความแม่นยำรวม): {accuracy_score(y_test, y_pred_xgb) * 100:.2f}%\n")
+print("Classification Report:")
+print(classification_report(y_test, y_pred_xgb))
+
+# พล็อต Confusion Matrix (ใช้สีส้มให้ต่างจาก Random Forest เดิม)
+plt.figure(figsize=(6, 4))
+cm = confusion_matrix(y_test, y_pred_xgb)
+sns.heatmap(cm, annot=True, fmt='d', cmap='Oranges',
+            xticklabels=['Not Compatible (0)', 'Compatible (1)'],
+            yticklabels=['Not Compatible (0)', 'Compatible (1)'])
+plt.title('Confusion Matrix - XGBoost')
+plt.ylabel('Actual (ความเป็นจริง)')
+plt.xlabel('Predicted (โมเดลทำนาย)')
+plt.show()
+
+# ==========================================
+# 3. เจาะลึก Feature Importance (ท่าไม้ตายของ XGBoost)
+# ==========================================
+# XGBoost มีฟังก์ชันพล็อตกราฟของตัวเองที่สวยและดูง่ายมาก
+fig, ax = plt.subplots(figsize=(10, 8))
+
+# แสดงเฉพาะ Top 15 ตัวแปรที่สำคัญที่สุด
+plot_importance(xgb_model, max_num_features=15, height=0.5, ax=ax,
+                color='coral', title='Top 15 Most Important Features in XGBoost')
+plt.show()
+```
+
+```python
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# ==========================================
+# 1. สร้างและเทรนโมเดล Decision Tree
+# ==========================================
+print("🌳 กำลังเทรนโมเดล Decision Tree...")
+
+# แนะนำให้จำกัด max_depth (ความลึกของต้นไม้) ไว้ที่ประมาณ 3-5 ก่อน
+# เพื่อไม่ให้โมเดล Overfit และเพื่อให้รูปต้นไม้ที่วาดออกมาไม่รกจนอ่านไม่ออกครับ
+dt_model = DecisionTreeClassifier(max_depth=4, random_state=42)
+dt_model.fit(X_train, y_train)
+
+print("✅ เทรนโมเดลเสร็จสิ้น!\n")
+
+# ==========================================
+# 2. ประเมินผลความแม่นยำ (Evaluation)
+# ==========================================
+y_pred_dt = dt_model.predict(X_test)
+
+print("=== สรุปผลความแม่นยำ (Decision Tree) ===")
+print(f"Accuracy (ความแม่นยำรวม): {accuracy_score(y_test, y_pred_dt) * 100:.2f}%\n")
+print("Classification Report:")
+print(classification_report(y_test, y_pred_dt))
+
+# พล็อต Confusion Matrix (ใช้โทนสีเขียว)
+plt.figure(figsize=(6, 4))
+cm = confusion_matrix(y_test, y_pred_dt)
+sns.heatmap(cm, annot=True, fmt='d', cmap='Greens',
+            xticklabels=['Not Compatible (0)', 'Compatible (1)'],
+            yticklabels=['Not Compatible (0)', 'Compatible (1)'])
+plt.title('Confusion Matrix - Decision Tree')
+plt.ylabel('Actual (ความเป็นจริง)')
+plt.xlabel('Predicted (โมเดลทำนาย)')
+plt.show()
+
+# ==========================================
+# 3. วาดแผนผังต้นไม้ (Visualizing the Tree) - ไฮไลท์สำคัญ!
+# ==========================================
+plt.figure(figsize=(24, 12)) # ปรับขนาดภาพให้ใหญ่สะใจ จะได้ซูมอ่านตัวหนังสือได้ชัดๆ
+plot_tree(dt_model,
+          feature_names=X_train.columns,
+          class_names=['Not Compatible', 'Compatible'],
+          filled=True,      # ลงสีกล่อง
+          rounded=True,     # มุมกล่องโค้งมน
+          fontsize=10)      # ขนาดตัวหนังสือ
+
+plt.title("Decision Tree Rules for Compatibility", fontsize=20, pad=20)
+plt.show()
+```
+
+```python
+import joblib
+
+# Save the trained Decision Tree model
+joblib.dump(dt_model, 'cupid_dt_model.pkl')
+
+# IMPORTANT: If you used any LabelEncoders, OneHotEncoders, or Scalers,
+# you must save them too! For example:
+# joblib.dump(scaler, 'scaler.pkl')
+```
+
+# Deployment
+
+```python
+# df = df[["career_match_signal", "same_love_langauage", "same_location", "diff_emotional", "diff_ambition", "diff_spontaneity", "diff_conscientiousness", "diff_extraversion"]]
+```
+
+```python
+# df['diff_emotional'] = abs(df['emotional_expressiveness_a'] - df['emotional_expressiveness_b'])
+# df['diff_ambition'] = abs(df['career_ambition_a'] - df['career_ambition_b'])
+# df['diff_spontaneity'] = abs(df['spontaneity_a'] - df['spontaneity_b'])
+```
+
+```python
+import gradio as gr
+import joblib
+import pandas as pd
+
+# 1. โหลดโมเดลที่เทรนไว้
+dt_model = joblib.load('cupid_dt_model.pkl')
+career_lookup = joblib.load('career_lookup.pkl')
+
+def prepare_features(df):
+    """
+    แปลงข้อมูลตั้งต้นจาก UI ให้กลายเป็น 8 Features ที่โมเดลต้องการ
+    หมายเหตุ: ใช้ชื่อ Column ตามที่รับมาจาก UI (เช่น Loc_A, Love_A, Emo_A)
+    """
+    # 1. สร้าง Features แบบ Boolean ให้เป็นตัวเลข (True=1, False=0)
+    df["same_love_langauage"] = (df['Love_A'] == df['Love_B']).astype(int) # คงการสะกดผิดตามไฟล์ของคุณไว้
+    df["same_location"] = (df['Loc_A'] == df['Loc_B']).astype(int)
+
+    # 2. คำนวณความต่าง (Diff) ของคะแนน
+    df['diff_emotional'] = abs(df['Emo_A'] - df['Emo_B'])
+    df['diff_ambition'] = abs(df['Ambition_A'] - df['Ambition_B'])
+    df['diff_spontaneity'] = abs(df['Spont_A'] - df['Spont_B'])
+    df['diff_conscientiousness'] = abs(df['Consci_A'] - df['Consci_B']).round(0)
+    df['diff_extraversion'] = abs(df['Extra_A'] - df['Extra_B']).round(0)
+
+    # 3. สร้าง career_match_signal (ในไฟล์ Train คุณมีค่า 1, 0, -1)
+    # สมมติ Logic เบื้องต้นคือ 1=เหมือนกัน, 0=ไม่เหมือนกัน
+    # *คุณสามารถปรับใช้ career_lookup หากตอนเตรียมข้อมูลคุณมี Logic ที่ซับซ้อนกว่านี้
+    df['career_match_signal'] = (df['Career_A'] == df['Career_B']).astype(int)
+
+    # 4. **สำคัญมาก:** กรองและเรียงลำดับคอลัมน์ให้ตรงกับไฟล์ Train เป๊ะๆ
+    model_features = [
+        'career_match_signal',
+        'same_love_langauage',
+        'same_location',
+        'diff_emotional',
+        'diff_ambition',
+        'diff_spontaneity',
+        'diff_conscientiousness',
+        'diff_extraversion'
+    ]
+
+    return df[model_features]
+
+def predict_compatibility(*args):
+    # 1. จัดกลุ่มข้อมูล
+    person_a_data = args[:14]
+    person_b_data = args[14:]
+
+    # 2. สร้าง DataFrame ให้มีคอลัมน์ตรงกับตัวแปรที่ดึงมาจาก UI
+    columns = [
+        'Age_A', 'Edu_A', 'Loc_A', 'Career_A', 'Color_A', 'Ambition_A', 'Open_A', 'Extra_A', 'Agree_A', 'Consci_A', 'Chrono_A', 'Spont_A', 'Emo_A', 'Love_A',
+        'Age_B', 'Edu_B', 'Loc_B', 'Career_B', 'Color_B', 'Ambition_B', 'Open_B', 'Extra_B', 'Agree_B', 'Consci_B', 'Chrono_B', 'Spont_B', 'Emo_B', 'Love_B'
+    ]
+
+    df_raw = pd.DataFrame([list(person_a_data) + list(person_b_data)], columns=columns)
+
+    # 3. เตรียมข้อมูล (Preprocessing & Feature Engineering)
+    # ตรงนี้โมเดลจะได้รับเฉพาะ 8 คอลัมน์ที่มันรู้จักเท่านั้น
+    X_predict = prepare_features(df_raw)
+
+    try:
+        # 4. พยากรณ์ผล
+        prediction = dt_model.predict(X_predict)[0]
+
+        # 5. สรุปคำตอบ
+        result = "เข้ากันได้ ✅" if prediction == 1 else "ไม่ค่อยเข้ากัน ❌"
+
+        return f"💖 ผลการพยากรณ์: {result} )"
+    except Exception as e:
+        return f"⚠️ เกิดข้อผิดพลาดในการพยากรณ์: {str(e)}"
+
+# --- ส่วนของการสร้าง UI ให้คงเดิมไว้ได้เลย ---
+
+# สร้าง List ของ Choices
+EDUCATION_CHOICES = ["High School", "Bachelor's Degree", "Master's Degree", "PhD"]
+LOCATION_CHOICES = ["Urban", "Suburban", "Rural"]
+LOVE_LANGUAGE_CHOICES = ["Quality Time", "Physical Touch", "Acts of Service", "Words of Affirmation", "Receiving Gifts"]
+CAREER_CHOICES = ['Law', 'Finance', 'Tech', 'Engineering', 'Science', 'Entrepreneurship', 'Marketing', 'Healthcare', 'Education', 'Creative Arts']
+
+def create_person_ui(label):
+    with gr.Column():
+        gr.Markdown(f"### ข้อมูลของ {label}")
+        age = gr.Slider(1, 100, step=1, label="อายุ (Age)")
+        edu = gr.Dropdown(choices=EDUCATION_CHOICES, label="ระดับการศึกษา (Education)")
+        loc = gr.Dropdown(choices=LOCATION_CHOICES, label="ถิ่นที่อยู่ (Location)")
+        career = gr.Dropdown(choices=CAREER_CHOICES, label="สายอาชีพ (Career Field)")
+        color = gr.Textbox(label="สีที่ชอบ (Favorite Color)")
+
+        gr.Markdown(f"**คะแนนบุคลิกภาพ (0-1)**")
+        ambition = gr.Slider(0, 1, step=0.01, label="ความทะเยอทะยาน (Career Ambition)")
+        openness = gr.Slider(0, 1, step=0.01, label="ความเปิดรับสิ่งใหม่ (Openness)")
+        extra = gr.Slider(0, 1, step=0.01, label="ความชอบเข้าสังคม (Extraversion)")
+        agree = gr.Slider(0, 1, step=0.01, label="ความเป็นมิตร (Agreeableness)")
+        consci = gr.Slider(0, 1, step=0.01, label="ความรับผิดชอบ (Conscientiousness)")
+
+        chrono = gr.Slider(0, 1, step=0.01, label="นาฬิกาชีวิต (0 = เช้า, 1 = ดึก)")
+        spont = gr.Slider(0, 1, step=0.01, label="ความยืดหยุ่น/ปุบปับ (Spontaneity)")
+        emo = gr.Slider(0, 1, step=0.01, label="แสดงออกทางอารมณ์ (Emotional Expressiveness)")
+        love = gr.Radio(choices=LOVE_LANGUAGE_CHOICES, label="ภาษารัก (Love Language)")
+
+    return [age, edu, loc, career, color, ambition, openness, extra, agree, consci, chrono, spont, emo, love]
+
+with gr.Blocks(theme=gr.themes.Soft()) as demo:
+    gr.Markdown("# 💘 Cupid Compatibility Predictor")
+
+    with gr.Row():
+        inputs_a = create_person_ui("บุคคล A")
+        inputs_b = create_person_ui("บุคคล B")
+
+    predict_btn = gr.Button("วิเคราะห์ความเข้ากันได้", variant="primary", size="lg")
+    output_text = gr.Textbox(label="ผลลัพธ์", text_align="center")
+
+    all_inputs = inputs_a + inputs_b
+
+    predict_btn.click(
+        fn=predict_compatibility,
+        inputs=all_inputs,
+        outputs=output_text
+    )
+
+if __name__ == "__main__":
+    demo.launch()
+```
